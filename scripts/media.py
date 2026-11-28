@@ -54,11 +54,38 @@ def find_zip_links(page_html):
 
 
 def download(url, dest):
-    log("Pobieram:", url)
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
-        shutil.copyfileobj(r, f, length=4 * 1024 * 1024)
-    log(f"  {os.path.getsize(dest) / 1e9:.2f} GB")
+    """Pobieranie przez curl: postęp w logu co minutę, wznawianie po zerwaniu, ponowienia."""
+    import threading
+    import time
+    total = remote_size(url)
+    log(f"Pobieram: {url}" + (f"  ({int(total) / 1e9:.2f} GB)" if total.isdigit() else ""))
+    stop = threading.Event()
+
+    def progress():
+        last, t0 = 0, time.time()
+        while not stop.wait(60):
+            now = os.path.getsize(dest) if os.path.exists(dest) else 0
+            speed = (now - last) / 60 / 1e6
+            pct = f" = {now / int(total) * 100:.0f}%" if total.isdigit() and int(total) else ""
+            log(f"  pobrano {now / 1e9:.2f} GB{pct}, {speed:.1f} MB/s, {int((time.time() - t0) / 60)} min")
+            last = now
+
+    th = threading.Thread(target=progress, daemon=True)
+    th.start()
+    try:
+        for attempt in range(1, 31):
+            r = subprocess.run(["curl", "-sS", "-L", "--fail", "-C", "-", "-A", UA["User-Agent"],
+                                "--connect-timeout", "30", "--speed-limit", "20000", "--speed-time", "120",
+                                "-o", dest, url])
+            if r.returncode == 0:
+                break
+            log(f"  przerwa w pobieraniu (kod {r.returncode}), wznawiam — próba {attempt}")
+            time.sleep(10)
+        else:
+            raise RuntimeError("nie udało się pobrać paczki po 30 próbach")
+    finally:
+        stop.set()
+    log(f"  pobrano całość: {os.path.getsize(dest) / 1e9:.2f} GB")
 
 
 def remote_size(url):
@@ -188,6 +215,8 @@ def main():
             sys.exit(1)
         work = os.environ.get("OUT") or tempfile.mkdtemp(prefix="media_")
         os.makedirs(work, exist_ok=True)
+        if sizes:  # najpierw mniejsze paczki — pierwsze pliki pojawią się szybciej
+            links = sorted(links, key=lambda u: int(sizes.get(u) or 0))
         for n, link in enumerate(links, 1):
             if local:
                 zpath = link
