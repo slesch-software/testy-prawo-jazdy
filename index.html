@@ -167,7 +167,7 @@ label.f input,label.f select{width:100%}
 {
 /* ===== Ustawienia ===== */
 // Adres folderu z multimediami (zdjęcia .jpg, filmy przekonwertowane do .mp4). Puste = bez multimediów.
-const MEDIA_BASE = "";
+const MEDIA_BASE = "https://pub-faedcf0495b741778d8769831073959e.r2.dev/";
 // Supabase: Project Settings → API → Project URL oraz klucz publiczny (anon / publishable).
 // Puste = tryb demonstracyjny bez logowania (postępy tylko w tej przeglądarce).
 const SUPABASE_URL = "https://wdirqmggkdtmwcukwvnk.supabase.co";
@@ -275,7 +275,7 @@ function home(){
 function mediaHtml(q){
   if(!q.m) return `<div class="media noMedia"><div class="ph">Pytanie bez ilustracji</div></div>`;
   if(!MEDIA_BASE) return `<div class="media noMedia"><div class="ph">${q.mt==="video"?"Film":"Zdjęcie"} do pytania<b>${esc(q.m)}</b>Multimedia zostaną dodane w kolejnej wersji</div></div>`;
-  const u = esc(MEDIA_BASE + q.m.replace(/\.wmv$/i, ".mp4"));
+  const u = esc(MEDIA_BASE + encodeURIComponent(q.m.replace(/\.(wmv|avi|mov|mpe?g)$/i, ".mp4")));
   return q.mt === "video"
     ? `<div class="media"><video id="vid" src="${u}" playsinline muted preload="auto"></video></div>`
     : `<div class="media"><img src="${u}" alt="Ilustracja do pytania"></div>`;
@@ -494,7 +494,9 @@ function preview(q){
   screen(q, `<div class="info"><b>Podgląd pytania</b> — poprawna odpowiedź jest zaznaczona na zielono.</div>
     <div class="info">Część: ${q.s === "P" ? "podstawowa (TAK / NIE)" : "specjalistyczna (A / B / C)"}<br>
       Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m ? "<br>Plik: " + esc(q.m) : ""}</div>
+    ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">Odtwórz film</button>` : ""}
     <button class="nextBtn" id="nextBtn">Wróć do wyszukiwania</button>`);
+  const pb = $("#startBtn"); if(pb) pb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
   app.querySelectorAll(".ans").forEach(b => { b.disabled = true; if(b.dataset.a === q.ok) b.classList.add("ok"); });
   $("#fb").className = "fb ok"; $("#fb").textContent = "Poprawna odpowiedź: " + ansLabel(q, q.ok);
   $("#nextBtn").onclick = find;
