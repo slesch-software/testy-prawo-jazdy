@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Testy na prawo jazdy</title>
+<meta name="theme-color" content="#1f2d44">
+<style>
+/* VOICE: rzeczowy, jak stanowisko egzaminacyjne w WORD
+   IDEA: ekran komputera egzaminacyjnego — górny pasek informacji, duże pole multimediów, panel czasu
+   PICTURE: pole zdjęcia/filmu zajmuje większość ekranu
+   COLOUR i TYPE: granatowy pasek, jasnoszare tło, żółte „Następne pytanie”, pomarańczowe „Zakończ”, różowe zaznaczenie
+   LAYOUT: komputer — multimedia po lewej, panel po prawej, pytanie i odpowiedzi pod spodem; telefon — wszystko w kolumnie */
+:root{
+  color-scheme:light;
+  --bg:#dfe3e8;--panel:#f4f6f8;--white:#fff;--ink:#1b2430;--muted:#5b6673;--line:#c5ccd5;
+  --bar:#1f2d44;--bar2:#2c3e5c;--blue:#1565c0;--blueOn:#1e88e5;--yellow:#f6c700;--orange:#ef7d00;
+  --green:#2e9d3e;--red:#d32f2f;--pink:#c2185b;--okbg:#e3f4e6;--badbg:#fde7e7;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Arial,"Helvetica Neue",Helvetica,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blueOn);outline-offset:2px}
+.hidden{display:none!important}
+.sm{display:none}
+@media (max-width:900px){.sm{display:inline}}
+
+/* ===== Górny pasek ===== */
+.top{background:var(--bar);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:8px;align-items:stretch;position:sticky;top:0;z-index:10}
+.field{background:var(--bar2);border-radius:6px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-height:48px}
+.field small{font-size:12px;color:#b8c4d6;white-space:nowrap}
+.field b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.top .grow{flex:1}
+.brand{font-weight:700;font-size:17px;align-self:center;padding-left:4px}
+.endBtn{background:var(--orange);color:#fff;border:0;border-radius:6px;padding:0 16px;font-weight:700;min-height:48px}
+
+/* ===== Ekran pytania ===== */
+.wrap{max-width:1240px;margin:0 auto;padding:12px}
+.stage{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:12px}
+.media{background:#111;border-radius:8px;width:100%;aspect-ratio:16/9;max-height:56vh;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.media img,.media video{width:100%;height:100%;object-fit:contain;display:block}
+.ph{color:#aeb8c4;text-align:center;font-size:14px;padding:16px}
+.ph b{display:block;color:#fff;font-size:16px;margin:6px 0}
+.noMedia{background:#2a3442}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.counters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cnt{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center}
+.cnt small{display:block;font-size:12px;color:var(--muted)}
+.cnt b{font-size:19px}
+.cnt.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cnt.on small{color:#d6e6fa}
+.timer small{font-size:13px;color:var(--muted)}
+.tline{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tbar{flex:1;height:22px;background:#d3d9e0;border-radius:4px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--green);transition:width .25s linear}
+.tbar.low i{background:var(--red)}
+.tbar.paused i{background:#9aa3ad}
+.tsec{font-weight:700;font-size:20px;width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.startBtn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:0 16px;font-weight:700;min-height:44px}
+.nextBtn{margin-top:auto;background:var(--yellow);color:#1b1b1b;border:0;border-radius:6px;font-weight:700;font-size:18px;min-height:56px;width:100%}
+.info{font-size:14px;color:var(--muted)}
+.qbox{background:var(--white);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:20px;font-weight:700;line-height:1.35}
+.answers{margin-top:12px;display:grid;gap:10px}
+.answers.yn{grid-template-columns:1fr 1fr;max-width:640px}
+.ans{background:var(--white);border:2px solid var(--line);border-radius:8px;padding:14px;text-align:left;color:var(--ink);font-size:17px;min-height:56px;display:flex;align-items:center;gap:12px}
+.yn .ans{justify-content:center;font-weight:700;font-size:20px}
+.ans .l{flex:0 0 36px;height:36px;border-radius:6px;background:var(--bar2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ans.sel{background:var(--pink);border-color:var(--pink);color:#fff}
+.ans.sel .l{background:#fff;color:var(--pink)}
+.ans.ok{background:var(--okbg);border-color:var(--green)}
+.ans.bad{background:var(--badbg);border-color:var(--red)}
+.ans:disabled{cursor:default}
+.fb{margin-top:10px;font-weight:700;font-size:17px}
+.fb.ok{color:var(--green)}.fb.bad{color:var(--red)}
+
+/* ===== Menu ===== */
+.menu{max-width:760px;margin:0 auto;padding:16px 12px 40px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
+h2{font-size:19px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--panel);border-radius:6px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span,.muted{color:var(--muted);font-size:14px}
+.pbar{height:10px;background:#d3d9e0;border-radius:9px;overflow:hidden;margin-top:12px}
+.pbar i{display:block;height:100%;background:var(--green)}
+.mbtn{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--white);border-radius:8px;padding:14px 16px;margin-bottom:10px;font-weight:700;color:var(--ink);min-height:56px}
+.mbtn small{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:2px}
+.mbtn.main{background:var(--yellow);border-color:var(--yellow)}
+.mbtn.main small{color:#3d3500}
+.mbtn:disabled{opacity:.5;cursor:default}
+select,input{font:inherit;font-size:16px;padding:10px;border-radius:6px;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rev{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rev:first-child{border-top:0}
+.dot{flex:0 0 26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.result{text-align:center;padding:28px 16px}
+.result .big{font-size:clamp(40px,10vw,56px);font-weight:800}
+.pass{color:var(--green)}.fail{color:var(--red)}
+
+/* ===== Konta, formularze, panel ===== */
+.auth{max-width:440px;margin:0 auto;padding:24px 12px 40px}
+.auth h1{font-size:26px;line-height:1.1;margin:8px 0 6px}
+.auth p{margin:0 0 14px}
+label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+label.f input,label.f select{width:100%}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:15px}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+.pbtn{display:block;width:100%;min-height:52px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;margin-top:16px}
+.pbtn.y{background:var(--yellow);color:#1b1b1b}
+.pbtn:disabled{opacity:.6}
+.lnk{background:none;border:0;color:var(--blue);text-decoration:underline;padding:8px 0;font-size:15px}
+.msg{margin-top:12px;padding:10px 12px;border-radius:6px;font-size:15px}
+.msg.err{background:var(--badbg);color:#8b1d1d}
+.msg.ok{background:var(--okbg);color:#14532d}
+.access{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.access b{font-size:17px}
+.access.exp{border-color:var(--red);background:var(--badbg)}
+.pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pk div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+.pk b{display:block;font-size:20px}
+.codes{width:100%;min-height:140px;font:15px/1.5 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:12px;color:var(--muted);border-top:0}
+.tbl td.c{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.acct{background:var(--bar2);color:#fff;border:0;border-radius:6px;padding:0 14px;min-height:48px;font-weight:700}
+
+/* ===== Okno potwierdzenia ===== */
+.modal{position:fixed;inset:0;background:rgba(10,18,30,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal .card{max-width:420px;width:100%;text-align:center}
+.modal .row{justify-content:center;margin-top:14px}
+.modal button{min-height:48px;padding:0 20px;border-radius:6px;border:1px solid var(--line);background:var(--white);font-weight:700}
+.modal .yes{background:var(--orange);border-color:var(--orange);color:#fff}
+
+/* pytanie bez ilustracji: panel w jednym rzędzie nad pytaniem */
+.stage.nm{grid-template-columns:minmax(0,1fr)}
+.stage.nm .side{flex-direction:row;flex-wrap:wrap;align-items:center}
+.stage.nm .counters{flex:0 1 340px}
+.stage.nm .timer,.stage.nm .info{flex:1 1 220px}
+.stage.nm .nextBtn{margin-top:0;width:260px}
+
+/* ===== Telefon ===== */
+@media (max-width:900px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .side{order:2}
+  .nextBtn,.stage.nm .nextBtn{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .wrap{padding-bottom:90px}
+  .qbox{font-size:18px}
+  .top{flex-wrap:wrap}
+  .top .field{flex:1 1 0;padding:5px 8px;min-height:44px}
+  .field b{font-size:17px}
+  .field small{font-size:11px}
+  .endBtn{flex:1 1 100%;min-height:40px}
+  .lg{display:none}
+}
+@media (prefers-reduced-motion:reduce){.tbar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top" id="top"></div>
+<div id="app"><div class="menu"><div class="card">Ładowanie bazy pytań…</div></div></div>
+<div id="modal"></div>
+
+<script>
+{
+/* ===== Ustawienia ===== */
+// Adres folderu z multimediami (zdjęcia .jpg, filmy przekonwertowane do .mp4). Puste = bez multimediów.
+const MEDIA_BASE = "";
+// Supabase: Project Settings → API → Project URL oraz klucz publiczny (anon / publishable).
+// Puste = tryb demonstracyjny bez logowania (postępy tylko w tej przeglądarce).
+const SUPABASE_URL = "https://wdirqmggkdtmwcukwvnk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MnZ1S2FTLO0deXofG87TTA_QDvEYPcF";
+// Pakiety dostępu. Puste price = „cena wkrótce”.
+const PACKAGES = [{days:30, price:""}, {days:60, price:""}, {days:90, price:""}, {days:180, price:"", name:"Do zdania egzaminu"}];
+// Linki do dokumentów (uzupełnimy, gdy będą gotowe).
+const REGULAMIN_URL = "", PRYWATNOSC_URL = "";
+const EXAM = {P:{3:10,2:6,1:4}, S:{3:6,2:4,1:2}, max:74, pass:68, readP:20, ansP:15, ansS:50, total:25*60};
+const CATS = ["B","A","A1","A2","AM","B1","C","C1","D","D1","T","PT"];
+
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem("pj_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem("pj_"+k, JSON.stringify(v)); }catch(e){} }
+};
+let ALL = [], META = {}, cat = store.get("cat","B"), prog = store.get("prog",{}), hist = store.get("hist",[]);
+let S = null, tick = null;
+let sb = null, user = null, profile = null, saveT = null, dirty = false, PAID = false;
+const DEMO = !SUPABASE_URL;
+const $ = s => document.querySelector(s);
+const app = $("#app"), top = $("#top");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const pool = () => ALL.filter(q => q.cat.includes(cat));
+const mastered = q => prog[q.id] && prog[q.id].last === 1;
+const wrongOnes = () => pool().filter(q => prog[q.id] && prog[q.id].last === 0);
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+const ansLabel = (q,a) => a == null ? "brak" : q.s === "P" ? (a === "T" ? "TAK" : "NIE") : a;
+function mark(id, good){ const p = prog[id] || {g:0,b:0}; good ? p.g++ : p.b++; p.last = good ? 1 : 0; prog[id] = p; store.set(progKey(), prog); scheduleSave(); }
+const progKey = () => user ? "prog_" + user.id : "prog";
+const fmtDate = d => new Date(d).toLocaleDateString("pl-PL", {day:"numeric", month:"long", year:"numeric"});
+function stop(){ if(tick){ clearInterval(tick); tick = null; } }
+
+async function boot(){
+  try{
+    ALL = await (await fetch("data/pytania.json", {cache:"no-cache"})).json();
+    try{ META = await (await fetch("data/meta.json", {cache:"no-cache"})).json(); }catch(e){}
+  }catch(e){ app.innerHTML = '<div class="menu"><div class="card">Nie udało się wczytać bazy pytań. Odśwież stronę.</div></div>'; return; }
+  if(DEMO){ home(); return; }
+  try{
+    if(!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js");
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }catch(e){ app.innerHTML = '<div class="menu"><div class="card">Brak połączenia z serwerem. Sprawdź internet i odśwież stronę.</div></div>'; return; }
+  await loadSettings();
+  sb.auth.onAuthStateChange(ev => { if(ev === "PASSWORD_RECOVERY") setTimeout(newPassword, 0); });
+  if(/type=recovery/.test(location.hash)) return; // okno nowego hasła otworzy zdarzenie PASSWORD_RECOVERY
+  const { data } = await sb.auth.getSession();
+  if(data && data.session) await afterLogin(data.session.user); else authScreen("login");
+}
+async function loadSettings(){
+  // Przełącznik „Płatny dostęp” z bazy. Brak tabeli lub błąd = program bezpłatny.
+  try{ const r = await sb.from("app_settings").select("paid_mode").eq("id", 1).maybeSingle(); PAID = !!(r.data && r.data.paid_mode); }catch(e){ PAID = false; }
+}
+function loadScript(src){
+  return new Promise((ok, bad) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = bad; document.head.appendChild(el); });
+}
+
+/* ===== Menu ===== */
+function home(){
+  stop(); S = null;
+  top.innerHTML = `<div class="brand grow">Testy na prawo jazdy</div>
+    <div class="field"><small>Kategoria</small><b>${esc(cat)}</b></div>
+    ${DEMO ? "" : `<button class="acct" id="acctBtn">Konto</button>`}`;
+  if(!DEMO) $("#acctBtn").onclick = account;
+  const A = accessInfo();
+  const P = pool(), m = P.filter(mastered).length, w = wrongOnes().length, pct = P.length ? Math.round(m/P.length*100) : 0;
+  const last = hist.filter(h => h.cat === cat).slice(-5), passed = last.filter(h => h.pts >= EXAM.pass).length;
+  app.innerHTML = `<div class="menu">
+  ${DEMO ? `<div class="card muted">Tryb demonstracyjny — bez logowania, postępy zapisują się tylko w tej przeglądarce.</div>` : A.free ? "" :
+   `<div class="card access ${A.ok ? "" : "exp"}"><div><span class="muted">${A.trial ? "Okres próbny" : "Dostęp"}</span><br><b>${esc(A.label)}</b></div>
+    <button class="pbtn ${A.ok ? "" : "y"}" style="width:auto;margin:0;padding:0 18px" id="buyBtn">${A.ok ? "Przedłuż dostęp" : "Kup dostęp"}</button></div>`}
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Kategoria prawa jazdy</h2>
+      <select id="catSel" aria-label="Kategoria">${CATS.map(c => `<option ${c===cat?"selected":""}>${c}</option>`).join("")}</select></div>
+    <div class="stats">
+      <div class="stat"><b>${P.length}</b><span>pytań</span></div>
+      <div class="stat"><b>${m}</b><span>opanowane</span></div>
+      <div class="stat"><b>${w}</b><span>do poprawy</span></div>
+    </div>
+    <div class="pbar"><i style="width:${pct}%"></i></div>
+    <div class="muted" style="margin-top:6px">Opanowano ${pct}% bazy${last.length ? ` · ostatnie egzaminy: zdane ${passed} z ${last.length}` : ""}</div>
+  </div>
+  <button class="mbtn main" data-go="exam">Egzamin próbny<small>Ekran jak w WORD: 32 pytania, 25 minut, próg 68 z 74 pkt</small></button>
+  <button class="mbtn" data-go="new">Nauka — pytania nieopanowane<small>Losowo, po każdej odpowiedzi widać poprawną</small></button>
+  <button class="mbtn" data-go="P">Nauka — część podstawowa<small>Pytania TAK / NIE</small></button>
+  <button class="mbtn" data-go="S">Nauka — część specjalistyczna<small>Pytania A / B / C</small></button>
+  <button class="mbtn" data-go="wrong" ${w?"":"disabled"}>Powtórka błędów<small>${w ? w+" pytań z ostatnią błędną odpowiedzią" : "Na razie brak błędów"}</small></button>
+  <button class="mbtn" data-go="all">Cała baza po kolei<small>Według numeru pytania</small></button>
+  <button class="mbtn" data-go="find">Szukaj pytania<small>Po numerze z bazy ministerstwa lub po słowie</small></button>
+  ${profile && profile.role === "admin" ? `<button class="mbtn" data-go="admin">Panel administratora<small>Kody dostępu dla szkół</small></button>` : ""}
+  <p class="muted">Oficjalna baza pytań Ministerstwa Infrastruktury${META.plik ? ": "+esc(META.plik) : ""}${META.pobrano ? ", pobrana "+esc(META.pobrano) : ""}.
+  ${META.nowe && META.nowe.length ? `<br>Ostatnia aktualizacja: ${META.nowe.length} nowych, ${META.usuniete.length} usuniętych pytań.` : ""}</p></div>`;
+  $("#catSel").onchange = e => { cat = e.target.value; store.set("cat", cat); scheduleSave(); home(); };
+  const bb = $("#buyBtn"); if(bb) bb.onclick = buy;
+  app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+    const g = b.dataset.go;
+    if(g === "admin") return admin();
+    if(!accessInfo().ok) return buy();
+    if(g === "exam") examStart(); else if(g === "find") find(); else learn(g);
+  });
+  window.scrollTo(0,0);
+}
+
+/* ===== Wspólny ekran pytania ===== */
+function mediaHtml(q){
+  if(!q.m) return `<div class="media noMedia"><div class="ph">Pytanie bez ilustracji</div></div>`;
+  if(!MEDIA_BASE) return `<div class="media noMedia"><div class="ph">${q.mt==="video"?"Film":"Zdjęcie"} do pytania<b>${esc(q.m)}</b>Multimedia zostaną dodane w kolejnej wersji</div></div>`;
+  const u = esc(MEDIA_BASE + q.m.replace(/\.wmv$/i, ".mp4"));
+  return q.mt === "video"
+    ? `<div class="media"><video id="vid" src="${u}" playsinline muted preload="auto"></video></div>`
+    : `<div class="media"><img src="${u}" alt="Ilustracja do pytania"></div>`;
+}
+function answersHtml(q){
+  if(q.s === "P") return `<div class="answers yn"><button class="ans" data-a="T">TAK</button><button class="ans" data-a="N">NIE</button></div>`;
+  return `<div class="answers">${["A","B","C"].map((l,k) => `<button class="ans" data-a="${l}"><span class="l">${l}</span><span>${esc(q.ans[k])}</span></button>`).join("")}</div>`;
+}
+function screen(q, sideHtml){
+  app.innerHTML = `<div class="wrap">
+    <div class="stage ${q.m ? "" : "nm"}">${q.m ? mediaHtml(q) : ""}<div class="side">${sideHtml}</div></div>
+    <div class="qbox">${esc(q.q)}</div>
+    ${answersHtml(q)}<div id="fb"></div></div>`;
+  const img = app.querySelector(".media img"), v = $("#vid");
+  const fail = el => el && (el.onerror = () => { el.parentNode.className = "media noMedia"; el.parentNode.innerHTML = `<div class="ph">Brak pliku<b>${esc(q.m)}</b></div>`; const sb = $("#startBtn"); if(sb) sb.remove(); if(S && S.phase === "video") toAnswer(); });
+  fail(img); fail(v);
+  window.scrollTo(0,0);
+}
+function counters(i, n){
+  const basic = i < 20;
+  return `<div class="counters">
+    <div class="cnt ${basic?"on":""}"><small>Pytania podstawowe</small><b>${Math.min(i+1,20)} z 20</b></div>
+    <div class="cnt ${basic?"":"on"}"><small>Pytania specjalistyczne</small><b>${basic?0:i-19} z 12</b></div></div>`;
+}
+
+/* ===== Egzamin próbny ===== */
+function drawExam(){
+  const P = pool(), used = new Set(), out = [];
+  for(const part of ["P","S"]){
+    const partQ = [];
+    for(const [pts,n] of Object.entries(EXAM[part])){
+      let c = shuffle(P.filter(q => q.s === part && q.p == pts && !used.has(q.id))).slice(0,n);
+      if(c.length < n) c = c.concat(shuffle(P.filter(q => q.s === part && !used.has(q.id) && !c.includes(q))).slice(0, n - c.length));
+      c.forEach(q => { used.add(q.id); partQ.push(q); });
+    }
+    out.push(...shuffle(partQ));
+  }
+  return out;
+}
+function examStart(){
+  stop();
+  S = {mode:"exam", q:drawExam(), i:0, ans:[], left:EXAM.total};
+  top.innerHTML = `
+    <div class="field"><small>Wartość punktowa</small><b id="tPts">–</b></div>
+    <div class="field"><small><span class="lg">Aktualna k</span><span class="sm">K</span>ategoria</small><b>${esc(cat)}</b></div>
+    <div class="field grow"><small>Czas do końca<span class="lg"> egzaminu</span></small><b id="tAll">${mmss(EXAM.total)}</b></div>
+    <button class="endBtn" id="endBtn">Zakończ egzamin</button>`;
+  $("#endBtn").onclick = () => confirmBox("Czy na pewno chcesz zakończyć egzamin?", "Zakończ egzamin", examEnd);
+  tick = setInterval(examTick, 1000);
+  examShow();
+}
+function examShow(){
+  const q = S.q[S.i], basic = q.s === "P", video = q.mt === "video" && MEDIA_BASE && basic;
+  S.sel = null; S.onVideoEnd = null;
+  S.phase = basic ? "read" : "answer";
+  S.qleft = basic ? EXAM.readP : EXAM.ansS; S.qtot = S.qleft;
+  $("#tPts").textContent = q.p;
+  screen(q, `${counters(S.i, S.q.length)}
+    <div class="timer"><small id="phase">${basic ? "Czas na zapoznanie się z pytaniem" : "Czas na udzielenie odpowiedzi"}</small>
+      <div class="tline"><div class="tbar" id="tb"><i style="width:100%"></i></div><span class="tsec" id="ts">${S.qleft}</span></div></div>
+    ${video ? `<button class="startBtn" id="startBtn">START</button>` : ""}
+    <button class="nextBtn" id="nextBtn">Następne pytanie</button>`);
+  if(video){
+    $("#startBtn").onclick = playVideo;
+    S.onVideoEnd = () => { S.onVideoEnd = null; toAnswer(); };
+    const v = $("#vid"); if(v) v.onended = () => S.onVideoEnd && S.onVideoEnd();
+  }
+  app.querySelectorAll(".ans").forEach(b => b.onclick = () => {
+    if(S.phase === "video") return;
+    if(S.phase === "read" && !$("#vid")) toAnswer();
+    S.sel = b.dataset.a;
+    app.querySelectorAll(".ans").forEach(x => x.classList.toggle("sel", x === b));
+  });
+  $("#nextBtn").onclick = examNext;
+  qTimer();
+}
+function playVideo(){
+  if(S.phase !== "read") return;
+  S.phase = "video";
+  const b = $("#startBtn"); if(b) b.remove();
+  $("#phase").textContent = "Odtwarzanie filmu";
+  $("#tb").classList.add("paused"); $("#ts").textContent = "–";
+  const v = $("#vid");
+  if(!v){ toAnswer(); return; }
+  const p = v.play(); if(p && p.catch) p.catch(() => S.onVideoEnd && S.onVideoEnd());
+}
+function toAnswer(){
+  S.phase = "answer"; S.qleft = EXAM.ansP; S.qtot = S.qleft;
+  const b = $("#startBtn"); if(b) b.remove();
+  $("#phase").textContent = "Czas na udzielenie odpowiedzi";
+  $("#tb").classList.remove("paused");
+  qTimer();
+}
+function qTimer(){
+  const tb = $("#tb"), ts = $("#ts"); if(!tb) return;
+  tb.firstElementChild.style.width = (S.qleft / S.qtot * 100) + "%";
+  tb.classList.toggle("low", S.qleft <= 5);
+  ts.textContent = S.qleft;
+}
+function examTick(){
+  S.left--;
+  const t = $("#tAll"); if(t) t.textContent = mmss(Math.max(S.left,0));
+  if(S.left <= 0){ examEnd(); return; }
+  if(S.phase === "video") return;
+  S.qleft--;
+  if(S.qleft <= 0){
+    if(S.phase === "read"){ if($("#vid")) playVideo(); else toAnswer(); return; }
+    examNext(); return;
+  }
+  qTimer();
+}
+function examNext(){
+  const q = S.q[S.i];
+  S.ans[S.i] = S.sel;
+  mark(q.id, S.sel === q.ok);
+  if(S.i < S.q.length - 1){ S.i++; examShow(); } else examEnd();
+}
+function examEnd(){
+  stop(); closeBox();
+  let pts = 0, good = 0;
+  S.q.forEach((q,k) => { if(S.ans[k] === q.ok){ pts += q.p; good++; } });
+  const ok = pts >= EXAM.pass, E = S;
+  hist.push({cat, pts, d:new Date().toISOString().slice(0,10)}); hist = hist.slice(-50); store.set(user ? "hist_"+user.id : "hist", hist);
+  saveExam(pts, good); saveNow();
+  top.innerHTML = `<div class="brand grow">Wynik egzaminu</div><div class="field"><small>Kategoria</small><b>${esc(cat)}</b></div>`;
+  const wrong = E.q.filter((q,k) => E.ans[k] !== q.ok);
+  app.innerHTML = `<div class="menu">
+    <div class="card result"><div class="big ${ok?"pass":"fail"}">${pts} / ${EXAM.max} pkt</div>
+      <h2 class="${ok?"pass":"fail"}">Wynik ${ok ? "pozytywny" : "negatywny"}</h2>
+      <div class="muted">Poprawne odpowiedzi: ${good} z ${E.q.length} · próg zaliczenia ${EXAM.pass} pkt</div></div>
+    <button class="mbtn main" id="again">Nowy egzamin próbny</button>
+    <button class="mbtn" id="drill" ${wrong.length?"":"disabled"}>Przećwicz błędne pytania<small>${wrong.length} pytań</small></button>
+    <button class="mbtn" id="menu">Menu</button>
+    <div class="card"><h2>Przegląd odpowiedzi</h2>${E.q.map((q,k) => { const g = E.ans[k] === q.ok;
+      return `<div class="rev"><span class="dot ${g?"ok":"bad"}">${k+1}</span><span>${esc(q.q)}<br><span class="muted">Twoja: ${ansLabel(q,E.ans[k])} · poprawna: ${ansLabel(q,q.ok)} · ${q.p} pkt · nr ${esc(q.id)}</span></span></div>`; }).join("")}</div></div>`;
+  $("#again").onclick = examStart; $("#menu").onclick = home;
+  $("#drill").onclick = () => learn(null, wrong);
+  window.scrollTo(0,0);
+}
+
+/* ===== Nauka (ten sam ekran, bez limitu czasu) ===== */
+function learn(mode, list){
+  stop();
+  let q;
+  if(list) q = list;
+  else if(mode === "wrong") q = shuffle(wrongOnes());
+  else if(mode === "new") q = shuffle(pool().filter(x => !mastered(x)));
+  else if(mode === "P" || mode === "S") q = shuffle(pool().filter(x => x.s === mode));
+  else q = pool().slice().sort((a,b) => (+a.id) - (+b.id));
+  if(!q.length){ home(); return; }
+  if(!accessInfo().ok){ buy(); return; }
+  S = {mode:"learn", q, i:0, good:0, done:0};
+  learnShow();
+}
+function learnShow(){
+  const q = S.q[S.i]; S.answered = false;
+  top.innerHTML = `
+    <div class="field"><small>Wartość punktowa</small><b>${q.p}</b></div>
+    <div class="field"><small>Kategoria</small><b>${esc(cat)}</b></div>
+    <div class="field grow"><small>Numer pytania</small><b>${esc(q.id)}</b></div>
+    <button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  screen(q, `<div class="counters">
+      <div class="cnt on"><small>Pytanie</small><b>${S.i+1} z ${S.q.length}</b></div>
+      <div class="cnt"><small>Dobrze w tej sesji</small><b id="score">${S.good} z ${S.done}</b></div></div>
+    <div class="info">${q.s === "P" ? "Część podstawowa — odpowiedz TAK lub NIE" : "Część specjalistyczna — wybierz A, B lub C"}</div>
+    ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">START</button>` : ""}
+    <button class="nextBtn" id="nextBtn">Następne pytanie</button>`);
+  const sb = $("#startBtn"); if(sb) sb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
+  app.querySelectorAll(".ans").forEach(b => b.onclick = () => learnAnswer(b.dataset.a));
+  $("#nextBtn").onclick = () => S.i < S.q.length - 1 ? (S.i++, learnShow()) : home();
+}
+function learnAnswer(a){
+  if(S.answered) return; S.answered = true;
+  const q = S.q[S.i], good = a === q.ok;
+  mark(q.id, good); S.done++; if(good) S.good++;
+  app.querySelectorAll(".ans").forEach(b => { b.disabled = true; if(b.dataset.a === q.ok) b.classList.add("ok"); else if(b.dataset.a === a) b.classList.add("bad"); });
+  $("#fb").className = "fb " + (good ? "ok" : "bad");
+  $("#fb").textContent = good ? "Dobrze!" : "Źle — poprawna odpowiedź: " + ansLabel(q, q.ok);
+  $("#score").textContent = `${S.good} z ${S.done}`;
+}
+
+/* ===== Szukanie ===== */
+function find(){
+  stop();
+  top.innerHTML = `<div class="brand grow">Szukaj pytania</div><button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  app.innerHTML = `<div class="menu"><div class="card"><input id="sq" placeholder="Numer pytania lub słowo, np. rondo" style="width:100%"><div id="sr" style="margin-top:10px"></div></div></div>`;
+  const inp = $("#sq"); inp.focus();
+  inp.oninput = () => {
+    const t = inp.value.trim().toLowerCase();
+    if(t.length < 2 && !/^\d+$/.test(t)){ $("#sr").innerHTML = ""; return; }
+    const r = ALL.filter(q => q.id === t || q.q.toLowerCase().includes(t)).slice(0,40);
+    $("#sr").innerHTML = r.length ? r.map((q,k) => `<div class="rev" data-k="${k}" style="cursor:pointer"><span class="muted" style="flex:0 0 56px">${esc(q.id)}</span><span>${esc(q.q)}</span></div>`).join("") : '<span class="muted">Nic nie znaleziono.</span>';
+    $("#sr").querySelectorAll("[data-k]").forEach(el => el.onclick = () => learn(null, [r[+el.dataset.k]]));
+  };
+}
+
+/* ===== Okno potwierdzenia ===== */
+function confirmBox(msg, yes, fn, no = "Wróć do egzaminu"){
+  $("#modal").innerHTML = `<div class="modal"><div class="card"><h2>${esc(msg)}</h2><div class="row">
+    <button id="mNo">${esc(no)}</button><button class="yes" id="mYes">${esc(yes)}</button></div></div></div>`;
+  $("#mNo").onclick = closeBox; $("#mYes").onclick = fn;
+}
+function closeBox(){ $("#modal").innerHTML = ""; }
+
+/* ===== Dostęp ===== */
+function accessInfo(){
+  if(DEMO) return {ok:true, trial:false, label:"Tryb demonstracyjny"};
+  if(!PAID) return {ok:true, trial:false, free:true, label:"Program bezpłatny"};
+  if(!profile) return {ok:false, trial:false, label:"Brak danych konta"};
+  const t = profile.trial_until ? new Date(profile.trial_until) : 0;
+  const a = profile.access_until ? new Date(profile.access_until) : 0;
+  const until = new Date(Math.max(+t || 0, +a || 0)), now = new Date();
+  const trial = !(a && a > now) && t > now;
+  if(until > now) return {ok:true, trial, until, label:"do " + fmtDate(until)};
+  return {ok:false, trial:false, label: +until ? "wygasł " + fmtDate(until) : "brak aktywnego dostępu"};
+}
+
+/* ===== Synchronizacja z Supabase ===== */
+async function afterLogin(u){
+  user = u;
+  app.innerHTML = '<div class="menu"><div class="card">Wczytywanie konta…</div></div>';
+  prog = store.get(progKey(), {}); hist = store.get("hist_" + u.id, []);
+  try{
+    let r = await sb.from("profiles").select("*").eq("id", u.id).maybeSingle();
+    if(!r.data){ await new Promise(ok => setTimeout(ok, 1200)); r = await sb.from("profiles").select("*").eq("id", u.id).maybeSingle(); }
+    profile = r.data;
+    const pr = await sb.from("progress").select("data,cat").eq("user_id", u.id).maybeSingle();
+    if(pr.data){ prog = pr.data.data || {}; cat = pr.data.cat || cat; store.set(progKey(), prog); store.set("cat", cat); }
+    const ex = await sb.from("exams").select("cat,pts,created_at").order("created_at", {ascending:false}).limit(50);
+    if(ex.data) hist = ex.data.reverse().map(e => ({cat:e.cat, pts:e.pts, d:e.created_at.slice(0,10)}));
+  }catch(e){}
+  home();
+}
+function scheduleSave(){
+  if(DEMO || !user) return;
+  dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 4000);
+}
+async function saveNow(){
+  if(DEMO || !user || !dirty) return;
+  dirty = false; clearTimeout(saveT);
+  try{
+    const { error } = await sb.from("progress").upsert({user_id:user.id, data:prog, cat, updated_at:new Date().toISOString()});
+    if(error) dirty = true;
+  }catch(e){ dirty = true; }
+}
+async function saveExam(pts, good){
+  if(DEMO || !user) return;
+  try{ await sb.from("exams").insert({cat, pts, good}); }catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") saveNow(); });
+
+/* ===== Logowanie, rejestracja, hasło ===== */
+const PL_ERR = [
+  [/invalid login credentials/i, "Nieprawidłowy e-mail lub hasło."],
+  [/email not confirmed/i, "Najpierw potwierdź adres e-mail — kliknij link z wiadomości, którą wysłaliśmy."],
+  [/already registered|already been registered/i, "Konto z tym adresem e-mail już istnieje. Zaloguj się albo zresetuj hasło."],
+  [/password should be at least|weak password/i, "Hasło jest za słabe — użyj co najmniej 8 znaków."],
+  [/rate limit|too many|security purposes/i, "Za dużo prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie."],
+  [/invalid email|unable to validate email/i, "Nieprawidłowy adres e-mail."],
+  [/failed to fetch|network/i, "Brak połączenia z internetem."]
+];
+const plErr = e => { const m = (e && (e.message || e.error_description)) || String(e); for(const [r,t] of PL_ERR) if(r.test(m)) return t; return m; };
+function msg(text, ok){ const el = $("#msg"); el.className = "msg " + (ok ? "ok" : "err"); el.textContent = text; }
+const docLink = (url, text) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>` : text;
+
+function authScreen(mode){
+  stop(); user = null; profile = null;
+  top.innerHTML = `<div class="brand grow">Testy na prawo jazdy</div>`;
+  const reg = mode === "register", reset = mode === "reset";
+  app.innerHTML = `<div class="auth"><div class="card">
+    <h1>${reg ? "Załóż konto" : reset ? "Nie pamiętasz hasła?" : "Zaloguj się"}</h1>
+    <p class="muted">${reg ? (PAID ? "Pierwszy dzień pełnego dostępu za darmo — bez podawania karty." : "Konto jest bezpłatne. Twoje postępy zapiszą się na koncie — na telefonie i na komputerze.") : reset ? "Wyślemy Ci link do ustawienia nowego hasła." : "Ucz się pytań z oficjalnej bazy i rozwiązuj egzaminy próbne jak w WORD."}</p>
+    <form id="af" novalidate>
+      <label class="f">E-mail<input type="email" id="em" autocomplete="email" required></label>
+      ${reset ? "" : `<label class="f">Hasło<input type="password" id="pw" autocomplete="${reg ? "new-password" : "current-password"}" required></label>`}
+      ${reg ? `<label class="f">Powtórz hasło<input type="password" id="pw2" autocomplete="new-password" required></label>
+        <label class="chk"><input type="checkbox" id="ag"><span>Akceptuję ${docLink(REGULAMIN_URL, "regulamin")} i ${docLink(PRYWATNOSC_URL, "politykę prywatności")}.</span></label>` : ""}
+      <button class="pbtn" id="go">${reg ? "Załóż konto" : reset ? "Wyślij link" : "Zaloguj się"}</button>
+    </form>
+    <div id="msg"></div>
+    <div style="margin-top:10px">
+      ${reg || reset ? `<button class="lnk" data-m="login">Mam już konto — zaloguj się</button>` :
+        `<button class="lnk" data-m="register">Nie masz konta? Załóż je</button><br><button class="lnk" data-m="reset">Nie pamiętam hasła</button>`}
+    </div></div></div>`;
+  app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => authScreen(b.dataset.m));
+  $("#em").focus();
+  $("#af").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("#em").value.trim(), pw = reset ? "" : $("#pw").value, go = $("#go");
+    if(!/^\S+@\S+\.\S+$/.test(em)) return msg("Wpisz poprawny adres e-mail.");
+    if(reg){
+      if(pw.length < 8) return msg("Hasło musi mieć co najmniej 8 znaków.");
+      if(pw !== $("#pw2").value) return msg("Hasła nie są takie same.");
+      if(!$("#ag").checked) return msg("Zaakceptuj regulamin i politykę prywatności.");
+    }else if(!reset && !pw) return msg("Wpisz hasło.");
+    go.disabled = true;
+    const back = location.origin + location.pathname;
+    try{
+      if(reg){
+        const { data, error } = await sb.auth.signUp({email:em, password:pw, options:{emailRedirectTo:back}});
+        if(error) throw error;
+        if(data.session) return afterLogin(data.user);
+        msg("Gotowe! Sprawdź skrzynkę e-mail i kliknij link, żeby potwierdzić konto. Potem zaloguj się.", true);
+      }else if(reset){
+        const { error } = await sb.auth.resetPasswordForEmail(em, {redirectTo:back});
+        if(error) throw error;
+        msg("Jeśli konto z tym adresem istnieje, wysłaliśmy link do zmiany hasła.", true);
+      }else{
+        const { data, error } = await sb.auth.signInWithPassword({email:em, password:pw});
+        if(error) throw error;
+        return afterLogin(data.user);
+      }
+    }catch(err){ msg(plErr(err)); }
+    go.disabled = false;
+  };
+}
+function newPassword(){
+  stop();
+  top.innerHTML = `<div class="brand grow">Nowe hasło</div>`;
+  app.innerHTML = `<div class="auth"><div class="card"><h1>Ustaw nowe hasło</h1>
+    <form id="nf"><label class="f">Nowe hasło<input type="password" id="np" autocomplete="new-password"></label>
+    <label class="f">Powtórz hasło<input type="password" id="np2" autocomplete="new-password"></label>
+    <button class="pbtn" id="go">Zapisz hasło</button></form><div id="msg"></div></div></div>`;
+  $("#nf").onsubmit = async e => {
+    e.preventDefault();
+    const p1 = $("#np").value;
+    if(p1.length < 8) return msg("Hasło musi mieć co najmniej 8 znaków.");
+    if(p1 !== $("#np2").value) return msg("Hasła nie są takie same.");
+    $("#go").disabled = true;
+    const { data, error } = await sb.auth.updateUser({password:p1});
+    if(error){ $("#go").disabled = false; return msg(plErr(error)); }
+    history.replaceState(null, "", location.pathname);
+    afterLogin(data.user);
+  };
+}
+
+/* ===== Konto ===== */
+function account(){
+  stop();
+  const A = accessInfo();
+  top.innerHTML = `<div class="brand grow">Moje konto</div><button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  app.innerHTML = `<div class="menu">
+    <div class="card"><span class="muted">Zalogowano jako</span><br><b>${esc(user.email)}</b></div>
+    ${A.free ? "" : `<div class="card access ${A.ok ? "" : "exp"}"><div><span class="muted">${A.trial ? "Okres próbny" : "Dostęp"}</span><br><b>${esc(A.label)}</b></div>
+      <button class="pbtn y" style="width:auto;margin:0;padding:0 18px" id="buyBtn">${A.ok ? "Przedłuż" : "Kup dostęp"}</button></div>`}
+    <div class="card"><h2>Zmiana hasła</h2><form id="cp">
+      <label class="f">Nowe hasło<input type="password" id="np" autocomplete="new-password"></label>
+      <button class="pbtn" id="go">Zmień hasło</button></form><div id="msg"></div></div>
+    <button class="mbtn" id="out">Wyloguj się</button></div>`;
+  const bb = $("#buyBtn"); if(bb) bb.onclick = buy;
+  $("#cp").onsubmit = async e => {
+    e.preventDefault();
+    const p1 = $("#np").value;
+    if(p1.length < 8) return msg("Hasło musi mieć co najmniej 8 znaków.");
+    const { error } = await sb.auth.updateUser({password:p1});
+    error ? msg(plErr(error)) : (msg("Hasło zmienione.", true), $("#np").value = "");
+  };
+  $("#out").onclick = async () => { await saveNow(); await sb.auth.signOut(); prog = {}; hist = []; authScreen("login"); };
+}
+
+/* ===== Zakup dostępu / kod ===== */
+function buy(){
+  stop();
+  const A = accessInfo();
+  top.innerHTML = `<div class="brand grow">Dostęp do testów</div>${A.ok ? `<button class="endBtn" id="endBtn">Menu</button>` : `<button class="acct" id="acctBtn">Konto</button>`}`;
+  const eb = $("#endBtn"); if(eb) eb.onclick = home;
+  const ab = $("#acctBtn"); if(ab) ab.onclick = account;
+  app.innerHTML = `<div class="menu">
+    <div class="card access ${A.ok ? "" : "exp"}"><div><span class="muted">${A.trial ? "Okres próbny" : "Twój dostęp"}</span><br><b>${esc(A.label)}</b></div></div>
+    <div class="card"><h2>Pakiety</h2>
+      <div class="pk">${PACKAGES.map(p => `<div><span class="muted">${esc(p.name || "Dostęp")}</span><b>${p.days} dni</b><span>${p.price ? esc(p.price) : "cena wkrótce"}</span></div>`).join("")}</div>
+      <p class="muted" style="margin-top:12px">Płatność online będzie dostępna wkrótce. Teraz dostęp możesz kupić w swojej szkole jazdy — dostaniesz kod do wpisania poniżej.</p></div>
+    <div class="card"><h2>Mam kod dostępu</h2><form id="cf">
+      <label class="f">Kod (np. ABCD-EFGH)<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></label>
+      <button class="pbtn y" id="go">Aktywuj kod</button></form><div id="msg"></div></div></div>`;
+  $("#cf").onsubmit = async e => {
+    e.preventDefault();
+    let c = $("#code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if(c.length !== 8) return msg("Kod ma 8 znaków, np. ABCD-EFGH.");
+    c = c.slice(0,4) + "-" + c.slice(4);
+    $("#go").disabled = true;
+    const { data, error } = await sb.rpc("redeem_code", {p_code:c});
+    $("#go").disabled = false;
+    if(error) return msg(plErr(error));
+    profile.access_until = data;
+    msg("Kod aktywowany! Dostęp do " + fmtDate(data) + ".", true);
+    $("#code").value = "";
+    setTimeout(home, 1800);
+  };
+}
+
+/* ===== Panel administratora: kody dla szkół ===== */
+async function admin(){
+  stop();
+  top.innerHTML = `<div class="brand grow">Panel administratora</div><button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  await loadSettings();
+  app.innerHTML = `<div class="menu">
+    <div class="card access ${PAID ? "" : ""}"><div><span class="muted">Płatny dostęp</span><br>
+      <b>${PAID ? "Włączony — działa dzień próbny, pakiety i kody" : "Wyłączony — program jest bezpłatny dla wszystkich"}</b></div>
+      <button class="pbtn ${PAID ? "" : "y"}" style="width:auto;margin:0;padding:0 18px" id="paidBtn">${PAID ? "Wyłącz" : "Włącz"}</button></div>
+    <div class="card"><h2>Nowe kody dostępu</h2><form id="gf">
+      <label class="f">Dla kogo (np. nazwa szkoły)<input id="sch" maxlength="80"></label>
+      <div class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1">Dni dostępu<select id="days">${PACKAGES.map(p => `<option value="${p.days}">${p.days} dni</option>`).join("")}</select></label>
+        <label class="f" style="flex:1">Ile kodów<input id="cnt" type="number" min="1" max="500" value="10" inputmode="numeric"></label>
+      </div>
+      <button class="pbtn" id="go">Wygeneruj kody</button></form><div id="msg"></div>
+      <div id="out" class="hidden"><textarea class="codes" id="ct" readonly></textarea>
+        <button class="pbtn y" id="cpy">Kopiuj kody</button></div></div>
+    <div class="card"><h2>Wydane kody</h2><div id="list" class="muted">Wczytywanie…</div></div></div>`;
+  $("#paidBtn").onclick = () => confirmBox(
+    PAID ? "Wyłączyć płatny dostęp? Program stanie się bezpłatny dla wszystkich." : "Włączyć płatny dostęp? Kursanci bez wykupionego dostępu będą mieli jeszcze 1 dzień, potem zobaczą ekran zakupu.",
+    PAID ? "Wyłącz" : "Włącz",
+    async () => {
+      const { error } = await sb.rpc("set_paid_mode", {p_on: !PAID});
+      closeBox();
+      if(error) return msg(plErr(error));
+      const r = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle(); if(r.data) profile = r.data;
+      admin();
+    }, "Anuluj");
+  $("#gf").onsubmit = async e => {
+    e.preventDefault();
+    const school = $("#sch").value.trim(), days = +$("#days").value, n = +$("#cnt").value;
+    if(!school) return msg("Wpisz, dla kogo są kody.");
+    if(!(n >= 1 && n <= 500)) return msg("Liczba kodów: od 1 do 500.");
+    $("#go").disabled = true;
+    const { data, error } = await sb.rpc("create_codes", {p_school:school, p_days:days, p_count:n});
+    $("#go").disabled = false;
+    if(error) return msg(plErr(error));
+    const n2 = data.length, w = n2 === 1 ? "kod" : (n2%10 >= 2 && n2%10 <= 4 && (n2%100 < 12 || n2%100 > 14)) ? "kody" : "kodów";
+    msg(`Wygenerowano ${n2} ${w} na ${days} dni dla: ${school}.`, true);
+    $("#ct").value = data.join("\n"); $("#out").classList.remove("hidden");
+    loadCodes();
+  };
+  $("#cpy").onclick = () => {
+    const t = $("#ct");
+    navigator.clipboard.writeText(t.value).then(() => msg("Skopiowano.", true)).catch(() => { t.select(); msg("Zaznaczono kody — skopiuj je ręcznie.", true); });
+  };
+  loadCodes();
+}
+async function loadCodes(){
+  const { data, error } = await sb.rpc("admin_codes");
+  const el = $("#list"); if(!el) return;
+  if(error){ el.textContent = plErr(error); return; }
+  if(!data.length){ el.textContent = "Nie wydano jeszcze żadnych kodów."; return; }
+  const used = data.filter(c => c.used_at).length;
+  el.className = "";
+  el.innerHTML = `<p class="muted">Wszystkich: ${data.length}, wykorzystanych: ${used}</p><div class="scroll"><table class="tbl">
+    <tr><th>Kod</th><th>Dla kogo</th><th>Dni</th><th>Status</th></tr>
+    ${data.map(c => `<tr><td class="c">${esc(c.code)}</td><td>${esc(c.school)}</td><td>${esc(c.days)}</td>
+      <td>${c.used_at ? "użyty " + esc(new Date(c.used_at).toLocaleDateString("pl-PL")) + (c.used_email ? "<br><span class='muted'>" + esc(c.used_email) + "</span>" : "") : "wolny"}</td></tr>`).join("")}</table></div>`;
+}
+
+boot();
+}
+</script>
+</body>
+</html>
