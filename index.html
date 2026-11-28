@@ -56,6 +56,8 @@ button:focus-visible{outline:3px solid var(--blueOn);outline-offset:2px}
 .tbar.low i{background:var(--red)}
 .tbar.paused i{background:#9aa3ad}
 .tsec{font-weight:700;font-size:20px;width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.film{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.film svg{flex:0 0 22px;color:var(--blue);margin-top:1px}
 .startBtn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:0 16px;font-weight:700;min-height:44px}
 .nextBtn{margin-top:auto;background:var(--yellow);color:#1b1b1b;border:0;border-radius:6px;font-weight:700;font-size:18px;min-height:56px;width:100%}
 .info{font-size:14px;color:var(--muted)}
@@ -336,7 +338,9 @@ function examShow(){
   screen(q, `${counters(S.i, S.q.length)}
     <div class="timer"><small id="phase">${basic ? "Czas na zapoznanie się z pytaniem" : "Czas na udzielenie odpowiedzi"}</small>
       <div class="tline"><div class="tbar" id="tb"><i style="width:100%"></i></div><span class="tsec" id="ts">${S.qleft}</span></div></div>
-    ${video ? `<button class="startBtn" id="startBtn">START</button>` : ""}
+    ${video ? `<div class="film"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2" fill="currentColor"/><path d="M16 10l6-3v10l-6-3z" fill="currentColor"/></svg>
+      <span>Pytanie z filmem. Kliknij START albo poczekaj — film ruszy sam po 20 s. Czas na odpowiedź (15 s) liczy się po zakończeniu filmu.</span></div>
+      <button class="startBtn" id="startBtn">START</button>` : ""}
     <button class="nextBtn" id="nextBtn">Następne pytanie</button>`);
   if(video){
     $("#startBtn").onclick = playVideo;
@@ -344,7 +348,6 @@ function examShow(){
     const v = $("#vid"); if(v) v.onended = () => S.onVideoEnd && S.onVideoEnd();
   }
   app.querySelectorAll(".ans").forEach(b => b.onclick = () => {
-    if(S.phase === "video") return;
     if(S.phase === "read" && !$("#vid")) toAnswer();
     S.sel = b.dataset.a;
     app.querySelectorAll(".ans").forEach(x => x.classList.toggle("sel", x === b));
@@ -493,7 +496,7 @@ function preview(q){
   $("#endBtn").onclick = home;
   screen(q, `<div class="info"><b>Podgląd pytania</b> — poprawna odpowiedź jest zaznaczona na zielono.</div>
     <div class="info">Część: ${q.s === "P" ? "podstawowa (TAK / NIE)" : "specjalistyczna (A / B / C)"}<br>
-      Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m ? "<br>Plik: " + esc(q.m) : ""}</div>
+      Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m && profile && profile.role === "admin" ? "<br>Plik: " + esc(q.m) : ""}</div>
     ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">Odtwórz film</button>` : ""}
     <button class="nextBtn" id="nextBtn">Wróć do wyszukiwania</button>`);
   const pb = $("#startBtn"); if(pb) pb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
