@@ -129,6 +129,28 @@ label.f input,label.f select{width:100%}
 .tbl td.c{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
 .acct{background:var(--bar2);color:#fff;border:0;border-radius:6px;padding:0 14px;min-height:48px;font-weight:700}
 
+/* ===== Wynik egzaminu ===== */
+.rescard{border-radius:10px;padding:22px 18px;text-align:center;color:#fff;margin-bottom:12px}
+.rescard.pass{background:var(--green)}.rescard.fail{background:var(--red)}
+.restitle{font-size:22px;font-weight:800;letter-spacing:.2px}
+.respts{font-size:clamp(44px,11vw,64px);font-weight:800;line-height:1.1;margin:4px 0 10px}
+.respts span{font-size:.4em;font-weight:700;opacity:.9}
+.resbar{position:relative;height:12px;background:rgba(255,255,255,.3);border-radius:9px;max-width:420px;margin:0 auto}
+.resbar i{display:block;height:100%;background:#fff;border-radius:9px}
+.resbar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:#1b2430;border-radius:2px}
+.resinfo{margin-top:10px;font-size:15px;opacity:.95}
+.resbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.rbtn{border:0;border-radius:8px;min-height:64px;padding:10px 14px;font-weight:700;font-size:17px;text-align:center}
+.rbtn small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.rbtn.y{background:var(--yellow);color:#1b1b1b}
+.rbtn.b{background:var(--blue);color:#fff}
+.rbtn.n{background:var(--bar);color:#fff}
+.rbtn:disabled{opacity:.45;cursor:default}
+.revc{cursor:pointer;border-left:4px solid transparent;padding-left:8px;border-radius:4px}
+.revc:hover{background:var(--panel)}
+.okrow{border-left-color:var(--green)}.badrow{border-left-color:var(--red);background:#fff6f6}
+@media (max-width:600px){.resbtns{grid-template-columns:minmax(0,1fr)}}
+
 /* ===== Okno potwierdzenia ===== */
 .modal{position:fixed;inset:0;background:rgba(10,18,30,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal .card{max-width:420px;width:100%;text-align:center}
@@ -396,26 +418,48 @@ function examNext(){
   mark(q.id, S.sel === q.ok);
   if(S.i < S.q.length - 1){ S.i++; examShow(); } else examEnd();
 }
+let lastExam = null;
 function examEnd(){
   stop(); closeBox();
   let pts = 0, good = 0;
   S.q.forEach((q,k) => { if(S.ans[k] === q.ok){ pts += q.p; good++; } });
-  const ok = pts >= EXAM.pass, E = S;
   hist.push({cat, pts, d:new Date().toISOString().slice(0,10)}); hist = hist.slice(-50); store.set(user ? "hist_"+user.id : "hist", hist);
   saveExam(pts, good); saveNow();
+  lastExam = {q:S.q, ans:S.ans, pts, good, onlyBad:false};
+  showResult();
+}
+function showResult(){
+  stop();
+  const R = lastExam, ok = R.pts >= EXAM.pass;
+  const wrong = R.q.filter((q,k) => R.ans[k] !== q.ok);
+  const lost = EXAM.max - R.pts, need = Math.max(0, EXAM.pass - R.pts);
   top.innerHTML = `<div class="brand grow">Wynik egzaminu</div><div class="field"><small>Kategoria</small><b>${esc(cat)}</b></div>`;
-  const wrong = E.q.filter((q,k) => E.ans[k] !== q.ok);
+  const rows = R.q.map((q,k) => ({q, k, g: R.ans[k] === q.ok})).filter(r => !R.onlyBad || !r.g);
   app.innerHTML = `<div class="menu">
-    <div class="card result"><div class="big ${ok?"pass":"fail"}">${pts} / ${EXAM.max} pkt</div>
-      <h2 class="${ok?"pass":"fail"}">Wynik ${ok ? "pozytywny" : "negatywny"}</h2>
-      <div class="muted">Poprawne odpowiedzi: ${good} z ${E.q.length} · próg zaliczenia ${EXAM.pass} pkt</div></div>
-    <button class="mbtn main" id="again">Nowy egzamin próbny</button>
-    <button class="mbtn" id="drill" ${wrong.length?"":"disabled"}>Przećwicz błędne pytania<small>${wrong.length} pytań</small></button>
-    <button class="mbtn" id="menu">Menu</button>
-    <div class="card"><h2>Przegląd odpowiedzi</h2>${E.q.map((q,k) => { const g = E.ans[k] === q.ok;
-      return `<div class="rev"><span class="dot ${g?"ok":"bad"}">${k+1}</span><span>${esc(q.q)}<br><span class="muted">Twoja: ${ansLabel(q,E.ans[k])} · poprawna: ${ansLabel(q,q.ok)} · ${q.p} pkt · nr ${esc(q.id)}</span></span></div>`; }).join("")}</div></div>`;
+    <div class="rescard ${ok ? "pass" : "fail"}">
+      <div class="restitle">${ok ? "Wynik pozytywny" : "Wynik negatywny"}</div>
+      <div class="respts">${R.pts}<span> / ${EXAM.max} pkt</span></div>
+      <div class="resbar"><i style="width:${R.pts / EXAM.max * 100}%"></i><b style="left:${EXAM.pass / EXAM.max * 100}%"></b></div>
+      <div class="resinfo">Poprawne odpowiedzi: ${R.good} z ${R.q.length} · próg zaliczenia ${EXAM.pass} pkt
+        ${ok ? "" : `<br>Do zaliczenia zabrakło ${need} pkt`}</div>
+    </div>
+    <div class="resbtns">
+      <button class="rbtn y" id="again">Nowy egzamin próbny</button>
+      <button class="rbtn b" id="drill" ${wrong.length ? "" : "disabled"}>Przećwicz błędne pytania<small>${wrong.length} ${wrong.length === 1 ? "pytanie" : (wrong.length % 10 >= 2 && wrong.length % 10 <= 4 && (wrong.length % 100 < 12 || wrong.length % 100 > 14)) ? "pytania" : "pytań"}</small></button>
+      <button class="rbtn n" id="menu">Menu</button>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Przegląd odpowiedzi</h2>
+        <label class="chk" style="margin:0"><input type="checkbox" id="onlyBad" ${R.onlyBad ? "checked" : ""}><span>Tylko błędne</span></label></div>
+      <p class="muted" style="margin:6px 0 4px">Kliknij pytanie, żeby zobaczyć je ze zdjęciem lub filmem i poprawną odpowiedzią.</p>
+      ${rows.map(r => `<div class="rev revc ${r.g ? "okrow" : "badrow"}" data-k="${r.k}"><span class="dot ${r.g ? "ok" : "bad"}">${r.k + 1}</span>
+        <span>${esc(r.q.q)}<br><span class="muted">Twoja: <b>${ansLabel(r.q, R.ans[r.k])}</b> · poprawna: <b>${ansLabel(r.q, r.q.ok)}</b> · ${r.q.p} pkt · nr ${esc(r.q.id)}</span></span></div>`).join("")
+        || '<p class="muted">Brak błędnych odpowiedzi.</p>'}
+    </div></div>`;
   $("#again").onclick = examStart; $("#menu").onclick = home;
   $("#drill").onclick = () => learn(null, wrong);
+  $("#onlyBad").onchange = e => { R.onlyBad = e.target.checked; showResult(); };
+  app.querySelectorAll(".revc").forEach(el => el.onclick = () => preview(R.q[+el.dataset.k], showResult, R.ans[+el.dataset.k]));
   window.scrollTo(0,0);
 }
 
@@ -487,7 +531,7 @@ function find(){
   inp.oninput = run;
   inp.value = lastFind; run(); inp.focus();
 }
-function preview(q){
+function preview(q, back, given){
   stop();
   top.innerHTML = `
     <div class="field"><small>Wartość punktowa</small><b>${q.p}</b></div>
@@ -498,11 +542,12 @@ function preview(q){
     <div class="info">Część: ${q.s === "P" ? "podstawowa (TAK / NIE)" : "specjalistyczna (A / B / C)"}<br>
       Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m && profile && profile.role === "admin" ? "<br>Plik: " + esc(q.m) : ""}</div>
     ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">Odtwórz film</button>` : ""}
-    <button class="nextBtn" id="nextBtn">Wróć do wyszukiwania</button>`);
+    <button class="nextBtn" id="nextBtn">${back ? "Wróć do wyniku" : "Wróć do wyszukiwania"}</button>`);
   const pb = $("#startBtn"); if(pb) pb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
-  app.querySelectorAll(".ans").forEach(b => { b.disabled = true; if(b.dataset.a === q.ok) b.classList.add("ok"); });
-  $("#fb").className = "fb ok"; $("#fb").textContent = "Poprawna odpowiedź: " + ansLabel(q, q.ok);
-  $("#nextBtn").onclick = find;
+  app.querySelectorAll(".ans").forEach(b => { b.disabled = true; if(b.dataset.a === q.ok) b.classList.add("ok"); else if(back && b.dataset.a === given) b.classList.add("bad"); });
+  $("#fb").className = "fb ok";
+  $("#fb").textContent = "Poprawna odpowiedź: " + ansLabel(q, q.ok) + (back ? " · Twoja: " + ansLabel(q, given) : "");
+  $("#nextBtn").onclick = back || find;
 }
 
 /* ===== Okno potwierdzenia ===== */
