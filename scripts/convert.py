@@ -5,9 +5,39 @@ Użycie: python scripts/convert.py sciezka/do/KATALOG.xlsx [data/pytania.json]
 """
 import json
 import os
+import re
 import sys
 
 import openpyxl
+
+
+# Działy tematyczne — przypisywane automatycznie po słowach w treści pytania i odpowiedzi.
+# Kolejność ma znaczenie: pytanie trafia do pierwszego pasującego działu. Ostatni dział = reszta.
+TOPICS = [
+    ("Pierwszeństwo", r"pierwsze[nń]st|ustąpi|ustępowa"),
+    ("Przejazdy kolejowe i tramwaje", r"przejazd\w* kolej|tramwaj|torowisk|pojazd\w* szynow"),
+    ("Piesi, rowerzyści, hulajnogi", r"piesz|przejści\w* dla|rower|hulajn|urządzen\w* transportu osobist"),
+    ("Wyprzedzanie, omijanie, wymijanie", r"wyprzedz|omija|wymija"),
+    ("Prędkość i odstępy", r"prędko|km/h|hamowa|odstęp"),
+    ("Zatrzymanie, postój, parkowanie", r"zatrzyma|postój|postoju|parkow|parking"),
+    ("Światła i sygnały ostrzegawcze", r"świat|sygnał|sygnaliz|kierunkowskaz|klakson"),
+    ("Skręcanie, zawracanie, pasy ruchu", r"skręc|zawraca|pas\w* ruchu|zmian\w* pas|cofa"),
+    ("Autostrady i drogi ekspresowe", r"autostrad|ekspresow"),
+    ("Pierwsza pomoc i wypadki", r"poszkodowan|pierwszej pomocy|resuscyt|krwotok|wypadk|kolizj|złamani|oparzen"),
+    ("Alkohol, zdrowie, zmęczenie", r"alkohol|narkot|leki|zmęcz|senno|promil"),
+    ("Pojazd, przewóz osób i ładunku", r"opon|hamulc|olej|akumulator|silnik|ładun|przyczep|holowa|fotelik|pas\w* bezpiecz|dzieck|bagaż|lusterk|ABS|ESP|gaśnic"),
+    ("Dokumenty i obowiązki kierowcy", r"prawo jazdy|dokument|mandat|punkt\w* karn|ubezpiecz|rejestrac|badani\w* technicz"),
+    ("Znaki i oznakowanie", r"znak|tabliczk|oznakowan|lini[aię]|strzałk"),
+    ("Inne sytuacje drogowe", r""),
+]
+_TOPIC_RE = [re.compile(p, re.I) for _, p in TOPICS[:-1]]
+
+
+def topic_of(text):
+    for i, rx in enumerate(_TOPIC_RE):
+        if rx.search(text):
+            return i
+    return len(TOPICS) - 1
 
 
 def txt(v):
@@ -72,6 +102,7 @@ def convert(xlsx_path):
         }
         if scope == "S":
             item["ans"] = [txt(r[i_a]), txt(r[i_b]), txt(r[i_c])]
+        item["t"] = topic_of(q + " " + " ".join(item.get("ans", [])))
         if media:
             item["m"] = media
             item["mt"] = media_type(media)
