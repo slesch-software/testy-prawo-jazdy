@@ -1,1 +1,16 @@
-h
+name: Puk-puk do bazy
+
+# Darmowy projekt Supabase usypia się po tygodniu bez ruchu — to zapytanie co 3 dni temu zapobiega.
+on:
+  schedule:
+    - cron: "23 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  puk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zapytanie do bazy
+        run: |
+          curl -sf "https://wdirqmggkdtmwcukwvnk.supabase.co/rest/v1/app_settings?select=paid_mode" \
+            -H "apikey: sb_publishable_MnZ1S2FTLO0deXofG87TTA_QDvEYPcF"
