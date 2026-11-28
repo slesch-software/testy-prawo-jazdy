@@ -129,6 +129,18 @@ label.f input,label.f select{width:100%}
 .tbl td.c{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
 .acct{background:var(--bar2);color:#fff;border:0;border-radius:6px;padding:0 14px;min-height:48px;font-weight:700}
 
+/* ===== Objaśnienia i ściągi ===== */
+.expl{margin-top:12px;background:#eef5fc;border:1px solid #c9ddf2;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px}
+.expl p{margin:4px 0 0}
+.sciaga{margin-top:10px;background:var(--white);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.sciaga summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.sciaga ul{margin:8px 0 4px;padding-left:20px}
+.sciaga li{margin:5px 0}
+.sciaga.adm summary{color:var(--orange)}
+.mbtn.topic .pbar{display:block;margin-top:8px}
+#extra{max-width:900px;margin-bottom:90px}
+@media (min-width:901px){#extra{margin-bottom:20px}}
+
 /* ===== Wynik egzaminu ===== */
 .rescard{border-radius:10px;padding:22px 18px;text-align:center;color:#fff;margin-bottom:12px}
 .rescard.pass{background:var(--green)}.rescard.fail{background:var(--red)}
@@ -275,6 +287,7 @@ function home(){
     <div class="muted" style="margin-top:6px">Opanowano ${pct}% bazy${last.length ? ` · ostatnie egzaminy: zdane ${passed} z ${last.length}` : ""}</div>
   </div>
   <button class="mbtn main" data-go="exam">Egzamin próbny<small>Ekran jak w WORD: 32 pytania, 25 minut, próg 68 z 74 pkt</small></button>
+  <button class="mbtn" data-go="topics">Nauka według działów<small>Pierwszeństwo, piesi, prędkość, parkowanie… — z ściągą z przepisów</small></button>
   <button class="mbtn" data-go="new">Nauka — pytania nieopanowane<small>Losowo, po każdej odpowiedzi widać poprawną</small></button>
   <button class="mbtn" data-go="P">Nauka — część podstawowa<small>Pytania TAK / NIE</small></button>
   <button class="mbtn" data-go="S">Nauka — część specjalistyczna<small>Pytania A / B / C</small></button>
@@ -290,7 +303,7 @@ function home(){
     const g = b.dataset.go;
     if(g === "admin") return admin();
     if(!accessInfo().ok) return buy();
-    if(g === "exam") examStart(); else if(g === "find") find(); else learn(g);
+    if(g === "exam") examStart(); else if(g === "find") find(); else if(g === "topics") topicsScreen(); else learn(g);
   });
   window.scrollTo(0,0);
 }
@@ -471,6 +484,7 @@ function learn(mode, list){
   else if(mode === "wrong") q = shuffle(wrongOnes());
   else if(mode === "new") q = shuffle(pool().filter(x => !mastered(x)));
   else if(mode === "P" || mode === "S") q = shuffle(pool().filter(x => x.s === mode));
+  else if(/^t\d+$/.test(mode || "")) { const ti = +mode.slice(1); q = shuffle(pool().filter(x => x.t === ti && !mastered(x))); if(!q.length) q = shuffle(pool().filter(x => x.t === ti)); }
   else q = pool().slice().sort((a,b) => (+a.id) - (+b.id));
   if(!q.length){ home(); return; }
   if(!accessInfo().ok){ buy(); return; }
@@ -488,7 +502,7 @@ function learnShow(){
   screen(q, `<div class="counters">
       <div class="cnt on"><small>Pytanie</small><b>${S.i+1} z ${S.q.length}</b></div>
       <div class="cnt"><small>Dobrze w tej sesji</small><b id="score">${S.good} z ${S.done}</b></div></div>
-    <div class="info">${q.s === "P" ? "Część podstawowa — odpowiedz TAK lub NIE" : "Część specjalistyczna — wybierz A, B lub C"}</div>
+    <div class="info">${q.s === "P" ? "Część podstawowa — odpowiedz TAK lub NIE" : "Część specjalistyczna — wybierz A, B lub C"}<br>Dział: ${esc(topicName(q))}</div>
     ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">START</button>` : ""}
     <button class="nextBtn" id="nextBtn">Następne pytanie</button>`);
   const sb = $("#startBtn"); if(sb) sb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
@@ -503,6 +517,9 @@ function learnAnswer(a){
   $("#fb").className = "fb " + (good ? "ok" : "bad");
   $("#fb").textContent = good ? "Dobrze!" : "Źle — poprawna odpowiedź: " + ansLabel(q, q.ok);
   $("#score").textContent = `${S.good} z ${S.done}`;
+  $("#fb").insertAdjacentHTML("afterend", `<div id="extra">${explHtml(q)}</div>`);
+  const rer = () => { $("#extra").innerHTML = explHtml(q); bindExpl(q, rer); };
+  bindExpl(q, rer);
 }
 
 /* ===== Szukanie ===== */
@@ -540,7 +557,7 @@ function preview(q, back, given){
   $("#endBtn").onclick = home;
   screen(q, `<div class="info"><b>Podgląd pytania</b> — poprawna odpowiedź jest zaznaczona na zielono.</div>
     <div class="info">Część: ${q.s === "P" ? "podstawowa (TAK / NIE)" : "specjalistyczna (A / B / C)"}<br>
-      Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m && profile && profile.role === "admin" ? "<br>Plik: " + esc(q.m) : ""}</div>
+      Punkty: ${q.p}<br>Dział: ${esc(topicName(q))}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m && profile && profile.role === "admin" ? "<br>Plik: " + esc(q.m) : ""}</div>
     ${q.mt === "video" && MEDIA_BASE ? `<button class="startBtn" id="startBtn">Odtwórz film</button>` : ""}
     <button class="nextBtn" id="nextBtn">${back ? "Wróć do wyniku" : "Wróć do wyszukiwania"}</button>`);
   const pb = $("#startBtn"); if(pb) pb.onclick = () => { const v = $("#vid"); if(v){ v.currentTime = 0; v.play().catch(()=>{}); } };
@@ -548,6 +565,9 @@ function preview(q, back, given){
   $("#fb").className = "fb ok";
   $("#fb").textContent = "Poprawna odpowiedź: " + ansLabel(q, q.ok) + (back ? " · Twoja: " + ansLabel(q, given) : "");
   $("#nextBtn").onclick = back || find;
+  $("#fb").insertAdjacentHTML("afterend", `<div id="extra">${explHtml(q)}</div>`);
+  const rer = () => { $("#extra").innerHTML = explHtml(q); bindExpl(q, rer); };
+  bindExpl(q, rer);
 }
 
 /* ===== Okno potwierdzenia ===== */
@@ -557,6 +577,140 @@ function confirmBox(msg, yes, fn, no = "Wróć do egzaminu"){
   $("#mNo").onclick = closeBox; $("#mYes").onclick = fn;
 }
 function closeBox(){ $("#modal").innerHTML = ""; }
+
+/* ===== Działy i ściągi z przepisów (ustawa Prawo o ruchu drogowym, dalej: p.r.d.) ===== */
+// Skrót najważniejszych zasad — nie zastępuje ustawy. Stan prawny: listopad 2026.
+const TOPICS = [
+ {n:"Pierwszeństwo", s:[
+  "Na skrzyżowaniu równorzędnym ustępujesz pojazdowi nadjeżdżającemu z prawej strony, a skręcając w lewo — także jadącemu z przeciwka na wprost lub skręcającemu w prawo (art. 25 ust. 1 p.r.d.).",
+  "Tramwaj (pojazd szynowy) ma pierwszeństwo przed innymi pojazdami bez względu na to, z której strony nadjeżdża — o ile znaki lub sygnały nie stanowią inaczej (art. 25 ust. 2).",
+  "Włączając się do ruchu (z parkingu, drogi wewnętrznej, pobocza, po postoju) ustępujesz pierwszeństwa uczestnikom ruchu — dotyczy to też tramwaju wyjeżdżającego z pętli lub zajezdni (art. 17).",
+  "Kolejność ważności: polecenia osoby kierującej ruchem, potem sygnały świetlne, potem znaki, na końcu ogólne przepisy (art. 5).",
+  "Nie wjeżdżaj na skrzyżowanie, jeżeli na nim lub za nim nie ma miejsca do kontynuowania jazdy (art. 25 ust. 4)."]},
+ {n:"Przejazdy kolejowe i tramwaje", s:[
+  "Zbliżając się do przejazdu kolejowego i przejeżdżając przez niego zachowaj szczególną ostrożność i jedź z taką prędkością, aby móc zatrzymać pojazd w bezpiecznym miejscu (art. 28).",
+  "Nie wolno wjeżdżać na przejazd, gdy zapory są opuszczone lub zaczynają się opuszczać albo gdy nadawany jest czerwony sygnał (art. 28).",
+  "Zakaz zatrzymania na przejeździe kolejowym i tramwajowym oraz w odległości mniejszej niż 10 m od niego (art. 49 ust. 1).",
+  "Tramwaj co do zasady wyprzedza się z prawej strony (art. 24).",
+  "Na skrzyżowaniu równorzędnym tramwaj ma pierwszeństwo także wtedy, gdy nadjeżdża z lewej albo skręca (art. 25 ust. 2)."]},
+ {n:"Piesi, rowerzyści, hulajnogi", s:[
+  "Pieszy znajdujący się na przejściu oraz wchodzący na przejście ma pierwszeństwo przed pojazdem, z wyłączeniem tramwaju (art. 13 ust. 1a).",
+  "Zbliżając się do przejścia dla pieszych zachowaj szczególną ostrożność, zmniejsz prędkość i ustąp pierwszeństwa pieszemu na przejściu lub wchodzącemu na nie (art. 26 ust. 1).",
+  "Skręcając w drogę poprzeczną ustępujesz pierwszeństwa pieszemu przechodzącemu przez jezdnię drogi, na którą wjeżdżasz — także bez wyznaczonego przejścia (art. 26 ust. 2).",
+  "Wyprzedzając rower, hulajnogę elektryczną, motorower lub pieszego zachowaj odstęp co najmniej 1 m (art. 24 ust. 2).",
+  "Hulajnoga elektryczna: najwyżej 20 km/h; jezdnią tylko gdy dopuszczalna prędkość na niej nie przekracza 30 km/h i brak drogi lub pasa dla rowerów; chodnikiem wyjątkowo i z prędkością pieszego (art. 33a)."]},
+ {n:"Wyprzedzanie, omijanie, wymijanie", s:[
+  "Wyprzedzanie — obok pojazdu jadącego w tym samym kierunku; omijanie — obok pojazdu lub przeszkody, które się nie poruszają; wymijanie — obok pojazdu jadącego z przeciwka (art. 2).",
+  "Przed wyprzedzaniem upewnij się, że masz dostateczną widoczność i miejsce, a nikt nie rozpoczął wyprzedzania ciebie (art. 24 ust. 1).",
+  "Wyprzedza się z lewej strony; z prawej m.in. pojazd, który sygnalizuje skręt w lewo i zbliża się do osi jezdni (art. 24).",
+  "Zakaz wyprzedzania pojazdu silnikowego na przejściu dla pieszych i bezpośrednio przed nim (art. 26 ust. 3), na przejeździe dla rowerów (art. 27) i na przejeździe kolejowym (art. 28).",
+  "Wymijając zachowaj bezpieczny odstęp, a w razie potrzeby zjedź na prawo (art. 23)."]},
+ {n:"Prędkość i odstępy", s:[
+  "Prędkość bezpieczna: jedź z taką prędkością, aby panować nad pojazdem, z uwzględnieniem warunków, w jakich ruch się odbywa (art. 19).",
+  "Samochód osobowy (art. 20): obszar zabudowany 50 km/h, strefa zamieszkania 20 km/h, poza obszarem zabudowanym 90 km/h, droga dwujezdniowa o co najmniej dwóch pasach w każdą stronę 100 km/h, ekspresowa jednojezdniowa 100 km/h, ekspresowa dwujezdniowa 120 km/h, autostrada 140 km/h.",
+  "Na autostradzie i drodze ekspresowej odstęp od poprzedzającego pojazdu w metrach powinien wynosić co najmniej połowę prędkości w km/h (np. 120 km/h → 60 m) (art. 19).",
+  "Znak ograniczenia prędkości może ustalić niższą lub — w obszarze zabudowanym — wyższą prędkość niż ogólne limity (art. 20)."]},
+ {n:"Zatrzymanie, postój, parkowanie", s:[
+  "Zatrzymanie — unieruchomienie pojazdu do 1 minuty; postój — powyżej 1 minuty (art. 2).",
+  "Zakaz zatrzymania na skrzyżowaniu, przejeździe kolejowym i tramwajowym oraz bliżej niż 10 m od nich (art. 49 ust. 1).",
+  "Zakaz zatrzymania na przejściu dla pieszych, przejeździe dla rowerów i bliżej niż 10 m przed nimi; na drodze dwukierunkowej o dwóch pasach ruchu — także za nimi (art. 49 ust. 1).",
+  "Zakaz zatrzymania w tunelu, na moście i na wiadukcie (art. 49 ust. 1).",
+  "Parkowanie częściowo na chodniku: tylko gdy nie ma zakazu, chodnik pozostaje szeroki na co najmniej 1,5 m, a pojazd nie tamuje ruchu na jezdni (art. 47).",
+  "Unieruchomienie wynikające z warunków lub przepisów ruchu (korek, czerwone światło) nie jest zatrzymaniem w rozumieniu zakazów (art. 49 ust. 4)."]},
+ {n:"Światła i sygnały ostrzegawcze", s:[
+  "Podczas jazdy masz obowiązek używać świateł mijania przez całą dobę; w dzień przy normalnej przejrzystości powietrza zamiast nich możesz używać świateł do jazdy dziennej (art. 51).",
+  "Światła drogowe wolno używać tylko wtedy, gdy nie oślepiają innych uczestników ruchu (art. 51).",
+  "Tylne światło przeciwmgłowe — gdy zmniejszona przejrzystość powietrza ogranicza widoczność na odległość mniejszą niż 50 m (art. 30).",
+  "Zamiar zmiany kierunku jazdy lub pasa ruchu sygnalizuj kierunkowskazem zawczasu i wyłącz go zaraz po wykonaniu manewru (art. 22)."]},
+ {n:"Skręcanie, zawracanie, pasy ruchu", s:[
+  "Kierunek jazdy lub pas ruchu zmieniasz tylko z zachowaniem szczególnej ostrożności (art. 22 ust. 1).",
+  "Skręcając w prawo zbliż się do prawej krawędzi jezdni, skręcając w lewo — do osi jezdni na drodze dwukierunkowej albo do lewej krawędzi na jednokierunkowej (art. 22 ust. 2).",
+  "Zmieniając pas ruchu ustępujesz pierwszeństwa pojazdowi jadącemu po pasie, na który wjeżdżasz (art. 22).",
+  "Zawracanie i cofanie są zabronione m.in. na autostradzie i drodze ekspresowej, w tunelu, na moście i na wiadukcie (art. 22, art. 23)."]},
+ {n:"Autostrady i drogi ekspresowe", s:[
+  "Dopuszczalna prędkość samochodu osobowego: autostrada 140 km/h, droga ekspresowa dwujezdniowa 120 km/h, jednojezdniowa 100 km/h (art. 20).",
+  "Odstęp od poprzedzającego pojazdu w metrach — co najmniej połowa prędkości w km/h (art. 19).",
+  "Na autostradzie i drodze ekspresowej nie wolno cofać ani zawracać (art. 22, art. 23).",
+  "W razie zatoru tworzy się korytarz życia: na lewym pasie jedź przy lewej krawędzi, na pozostałych pasach — przy prawej (art. 9)."]},
+ {n:"Pierwsza pomoc i wypadki", s:[
+  "Uczestnik wypadku, w którym jest zabity lub ranny, musi udzielić pomocy poszkodowanym, wezwać pogotowie i policję, nie zmieniać położenia pojazdów ani śladów i pozostać na miejscu (art. 44).",
+  "Przy kolizji bez rannych: zatrzymaj się, nie stwarzaj zagrożenia, usuń pojazdy z miejsca zdarzenia, gdy jest to możliwe, i podaj swoje dane uczestnikom (art. 44).",
+  "Numer alarmowy: 112. Zabezpiecz miejsce zdarzenia: światła awaryjne, trójkąt ostrzegawczy, kamizelka.",
+  "Resuscytacja dorosłego (wytyczne ratownicze, nie ustawa): 30 uciśnięć klatki piersiowej na 2 oddechy ratownicze."]},
+ {n:"Alkohol, zdrowie, zmęczenie", s:[
+  "Stan po użyciu alkoholu: 0,2–0,5‰ we krwi (0,1–0,25 mg/dm³ w wydychanym powietrzu) — wykroczenie.",
+  "Stan nietrzeźwości: powyżej 0,5‰ we krwi (powyżej 0,25 mg/dm³) — przestępstwo (art. 115 § 16 Kodeksu karnego).",
+  "Nie wolno kierować pojazdem w stanie nietrzeźwości, po użyciu alkoholu lub środka działającego podobnie (art. 45 p.r.d.).",
+  "Nie kieruj, gdy zmęczenie, choroba lub przyjęte leki mogą pogorszyć twoją sprawność."]},
+ {n:"Pojazd, przewóz osób i ładunku", s:[
+  "Kierujący i pasażerowie mają obowiązek jazdy w zapiętych pasach bezpieczeństwa, jeśli pojazd jest w nie wyposażony (art. 39).",
+  "Dziecko mniejsze niż 150 cm przewozisz w foteliku lub urządzeniu przytrzymującym dostosowanym do wzrostu i wagi (art. 39).",
+  "Fotelika tyłem do kierunku jazdy nie wolno montować na przednim siedzeniu z aktywną poduszką powietrzną (art. 39).",
+  "Ładunek musi być rozmieszczony i zabezpieczony tak, aby nie zagrażał bezpieczeństwu ani nie zmniejszał stateczności pojazdu (art. 61).",
+  "Holowanie na połączeniu giętkim: odległość między pojazdami 4–6 m; pojazd holowany oznacz trójkątem ostrzegawczym (art. 31)."]},
+ {n:"Dokumenty i obowiązki kierowcy", s:[
+  "Pojazd dopuszczony do ruchu musi mieć ważne badanie techniczne i obowiązkowe ubezpieczenie OC.",
+  "Kierujący musi mieć uprawnienia odpowiedniej kategorii i stosować się do ograniczeń wynikających z prawa jazdy.",
+  "Kierujący musi być przygotowany do kontroli i stosować się do poleceń policjanta lub innej uprawnionej osoby (art. 5)."]},
+ {n:"Znaki i oznakowanie", s:[
+  "Kolejność ważności: polecenia osoby kierującej ruchem → sygnały świetlne → znaki drogowe → przepisy ogólne (art. 5).",
+  "Znaki pionowe mają pierwszeństwo przed znakami poziomymi; znaki tymczasowe (na żółtym tle, np. przy robotach drogowych) — przed stałymi.",
+  "Sygnał zielony pozwala wjechać, tylko jeśli za skrzyżowaniem jest miejsce do kontynuowania jazdy (art. 25 ust. 4).",
+  "Linia ciągła oznacza zakaz jej przekraczania i najeżdżania; linia przerywana pozwala ją przekroczyć."]},
+ {n:"Inne sytuacje drogowe", s:[
+  "Każdy uczestnik ruchu ma obowiązek zachować ostrożność, a gdy przepisy tego wymagają — szczególną ostrożność, i unikać działań zagrażających innym (art. 3).",
+  "Zasada ograniczonego zaufania: możesz liczyć, że inni przestrzegają przepisów, chyba że okoliczności wskazują, że może być inaczej (art. 4).",
+  "W wielu pytaniach „Czy w tej sytuacji…” kluczowe są szczegóły na zdjęciu lub filmie: znaki, linie, sygnalizacja i zachowanie innych uczestników ruchu."]}
+];
+const topicName = q => (TOPICS[q.t] || TOPICS[TOPICS.length - 1]).n;
+function sciagaHtml(q){
+  const T = TOPICS[q.t] || TOPICS[TOPICS.length - 1];
+  return `<details class="sciaga"><summary>Ściąga z przepisów: ${esc(T.n)}</summary><ul>${T.s.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="muted">Skrót przepisów ustawy Prawo o ruchu drogowym (p.r.d.) — nie zastępuje ustawy. Stan: listopad 2026.</p></details>`;
+}
+let EXPL = {};
+async function loadExpl(){
+  if(DEMO || !sb) return;
+  try{ const { data } = await sb.from("explanations").select("id,txt"); EXPL = {}; (data || []).forEach(e => EXPL[e.id] = e.txt); }catch(e){}
+}
+function explHtml(q){
+  const isAdmin = profile && profile.role === "admin", t = EXPL[q.id];
+  let h = t ? `<div class="expl"><b>Objaśnienie</b><p>${esc(t).replace(/\n/g, "<br>")}</p></div>` : "";
+  if(isAdmin) h += `<details class="sciaga adm"><summary>${t ? "Edytuj objaśnienie" : "Dodaj objaśnienie"} (administrator)</summary>
+    <textarea id="explTxt" class="codes" maxlength="4000" placeholder="Objaśnienie widoczne dla kursantów po odpowiedzi">${esc(t || "")}</textarea>
+    <div class="row" style="justify-content:flex-start"><button class="pbtn" id="explSave" style="width:auto;padding:0 18px;margin-top:8px">Zapisz objaśnienie</button>
+    ${t ? `<button class="lnk" id="explDel">Usuń</button>` : ""}<span id="explMsg" class="muted"></span></div></details>`;
+  return h + sciagaHtml(q);
+}
+function bindExpl(q, rerender){
+  const sv = $("#explSave"); if(!sv) return;
+  sv.onclick = async () => {
+    const t = $("#explTxt").value.trim(); if(!t){ $("#explMsg").textContent = "Wpisz treść."; return; }
+    sv.disabled = true;
+    const { error } = await sb.from("explanations").upsert({id:q.id, txt:t, updated_at:new Date().toISOString()});
+    sv.disabled = false;
+    if(error){ $("#explMsg").textContent = plErr(error); return; }
+    EXPL[q.id] = t; rerender();
+  };
+  const dl = $("#explDel"); if(dl) dl.onclick = async () => {
+    const { error } = await sb.from("explanations").delete().eq("id", q.id);
+    if(error){ $("#explMsg").textContent = plErr(error); return; }
+    delete EXPL[q.id]; rerender();
+  };
+}
+function topicsScreen(){
+  stop();
+  top.innerHTML = `<div class="brand grow">Nauka według działów</div><button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  const P = pool();
+  app.innerHTML = `<div class="menu"><p class="muted">Działy są przypisane automatycznie na podstawie treści pytań — niektóre pytania mogą pasować do kilku działów. W każdym dziale znajdziesz ściągę z przepisów.</p>
+    ${TOPICS.map((T,i) => { const q = P.filter(x => x.t === i); if(!q.length) return "";
+      const m = q.filter(mastered).length, pct = Math.round(m / q.length * 100);
+      return `<button class="mbtn topic" data-t="${i}">${esc(T.n)}<small>${q.length} pytań · opanowane ${m} (${pct}%)</small>
+        <span class="pbar"><i style="width:${pct}%"></i></span></button>`; }).join("")}</div>`;
+  app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => learn("t" + b.dataset.t));
+  window.scrollTo(0,0);
+}
 
 /* ===== Dostęp ===== */
 function accessInfo(){
@@ -584,6 +738,7 @@ async function afterLogin(u){
     if(pr.data){ prog = pr.data.data || {}; cat = pr.data.cat || cat; store.set(progKey(), prog); store.set("cat", cat); }
     const ex = await sb.from("exams").select("cat,pts,created_at").order("created_at", {ascending:false}).limit(50);
     if(ex.data) hist = ex.data.reverse().map(e => ({cat:e.cat, pts:e.pts, d:e.created_at.slice(0,10)}));
+    await loadExpl();
   }catch(e){}
   home();
 }
