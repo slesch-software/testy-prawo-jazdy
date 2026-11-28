@@ -459,19 +459,45 @@ function learnAnswer(a){
 }
 
 /* ===== Szukanie ===== */
+let lastFind = "";
 function find(){
   stop();
   top.innerHTML = `<div class="brand grow">Szukaj pytania</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
-  app.innerHTML = `<div class="menu"><div class="card"><input id="sq" placeholder="Numer pytania lub słowo, np. rondo" style="width:100%"><div id="sr" style="margin-top:10px"></div></div></div>`;
-  const inp = $("#sq"); inp.focus();
-  inp.oninput = () => {
-    const t = inp.value.trim().toLowerCase();
+  app.innerHTML = `<div class="menu"><div class="card">
+    <input id="sq" placeholder="Numer pytania lub słowo, np. pierwszeństwo" style="width:100%" inputmode="search" autocomplete="off">
+    <p class="muted" style="margin:8px 0 0">Szuka w całej bazie (wszystkie kategorie). Kliknij pytanie, żeby zobaczyć je z poprawną odpowiedzią.</p>
+    <div id="sr" style="margin-top:10px"></div></div></div>`;
+  const inp = $("#sq");
+  const run = () => {
+    const t = inp.value.trim().toLowerCase(); lastFind = inp.value;
     if(t.length < 2 && !/^\d+$/.test(t)){ $("#sr").innerHTML = ""; return; }
-    const r = ALL.filter(q => q.id === t || q.q.toLowerCase().includes(t)).slice(0,40);
-    $("#sr").innerHTML = r.length ? r.map((q,k) => `<div class="rev" data-k="${k}" style="cursor:pointer"><span class="muted" style="flex:0 0 56px">${esc(q.id)}</span><span>${esc(q.q)}</span></div>`).join("") : '<span class="muted">Nic nie znaleziono.</span>';
-    $("#sr").querySelectorAll("[data-k]").forEach(el => el.onclick = () => learn(null, [r[+el.dataset.k]]));
+    const exact = ALL.filter(q => q.id === t);
+    const rest = ALL.filter(q => q.id !== t && (q.q + " " + (q.ans || []).join(" ")).toLowerCase().includes(t));
+    const r = exact.concat(rest).slice(0, 40);
+    $("#sr").innerHTML = r.length ? r.map((q,k) => `<div class="rev" data-k="${k}" style="cursor:pointer">
+        <span class="muted" style="flex:0 0 56px">${esc(q.id)}</span>
+        <span>${esc(q.q)}<br><span class="muted">Odpowiedź: <b>${ansLabel(q, q.ok)}</b> · ${q.p} pkt · ${q.s === "P" ? "podstawowe" : "specjalistyczne"}</span></span></div>`).join("")
+      : '<span class="muted">Nic nie znaleziono.</span>';
+    $("#sr").querySelectorAll("[data-k]").forEach(el => el.onclick = () => preview(r[+el.dataset.k]));
   };
+  inp.oninput = run;
+  inp.value = lastFind; run(); inp.focus();
+}
+function preview(q){
+  stop();
+  top.innerHTML = `
+    <div class="field"><small>Wartość punktowa</small><b>${q.p}</b></div>
+    <div class="field grow"><small>Numer pytania</small><b>${esc(q.id)}</b></div>
+    <button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  screen(q, `<div class="info"><b>Podgląd pytania</b> — poprawna odpowiedź jest zaznaczona na zielono.</div>
+    <div class="info">Część: ${q.s === "P" ? "podstawowa (TAK / NIE)" : "specjalistyczna (A / B / C)"}<br>
+      Punkty: ${q.p}<br>Kategorie: ${esc(q.cat.join(", "))}${q.m ? "<br>Plik: " + esc(q.m) : ""}</div>
+    <button class="nextBtn" id="nextBtn">Wróć do wyszukiwania</button>`);
+  app.querySelectorAll(".ans").forEach(b => { b.disabled = true; if(b.dataset.a === q.ok) b.classList.add("ok"); });
+  $("#fb").className = "fb ok"; $("#fb").textContent = "Poprawna odpowiedź: " + ansLabel(q, q.ok);
+  $("#nextBtn").onclick = find;
 }
 
 /* ===== Okno potwierdzenia ===== */
@@ -537,6 +563,7 @@ const PL_ERR = [
   [/password should be at least|weak password/i, "Hasło jest za słabe — użyj co najmniej 8 znaków."],
   [/rate limit|too many|security purposes/i, "Za dużo prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie."],
   [/invalid email|unable to validate email/i, "Nieprawidłowy adres e-mail."],
+  [/error sending .*email|sending email/i, "Nie udało się wysłać maila. Spróbuj ponownie za kilka minut."],
   [/failed to fetch|network/i, "Brak połączenia z internetem."]
 ];
 const plErr = e => { const m = (e && (e.message || e.error_description)) || String(e); for(const [r,t] of PL_ERR) if(r.test(m)) return t; return m; };
