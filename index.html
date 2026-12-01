@@ -362,7 +362,7 @@ async function boot(){
     try{ META = await (await fetch("data/meta.json", {cache:"no-cache"})).json(); }catch(e){}
     srcInfo();
   }catch(e){ app.innerHTML = '<div class="menu"><div class="card">Nie udało się wczytać bazy pytań. Odśwież stronę.</div></div>'; return; }
-  if(DEMO){ home(); return; }
+  if(DEMO){ restoreRoute(); return; }
   try{
     if(!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js");
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -425,6 +425,64 @@ const VEH = {
 };
 const CAT_VEH = {B:"car", A:"moto", A2:"a2", A1:"small", AM:"am", B1:"quad", C:"c", C1:"c1", D:"d", D1:"d1", T:"trac", PT:"tram"};
 const vehHtml = c => { const V = VEH[CAT_VEH[c]] || VEH.car; return `<div class="veh" title="${esc(V.n)}" role="img" aria-label="${esc(V.n)}"><svg viewBox="0 0 120 60" aria-hidden="true"><g class="veh-b">${V.v}</g></svg></div>`; };
+/* ===== Zapamiętanie ekranu: odświeżenie strony wraca w to samo miejsce, przycisk „wstecz” działa ===== */
+const SS = {
+  get(k){ try{ return JSON.parse(sessionStorage.getItem(k)); }catch(e){ return null; } },
+  set(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+};
+let routing = false, BYID = null;
+const byId = id => { if(!BYID){ BYID = {}; ALL.forEach(q => BYID[q.id] = q); } return BYID[id]; };
+const curRoute = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+function setRoute(r){
+  if(curRoute() === r) return;
+  const url = r ? "#/" + r : location.pathname + location.search;
+  (routing ? history.replaceState : history.pushState).call(history, null, "", url);
+}
+function restoreRoute(){
+  const h = curRoute();
+  routing = true;
+  try{
+    if(!h || h.includes("=")){ home(); return; }   // „=” — linki z e-maili (logowanie, nowe hasło)
+    const [a, b] = h.split("/");
+    if(a === "dzialy") topicsScreen();
+    else if(a === "znaki"){ if(b) znGroup = b; signsScreen(); }
+    else if(a === "szukaj") find();
+    else if(a === "pytanie" && byId(b)) preview(byId(b));
+    else if(a === "nauka" && b) learn(b, null, true);
+    else if(a === "egzamin"){ if(!examRestore()) home(); }
+    else if(a === "wynik"){ if(!resultRestore()) home(); }
+    else if(a === "konto" && user) account();
+    else if(a === "admin" && profile && profile.role === "admin") admin();
+    else home();
+  } finally { routing = false; }
+}
+window.addEventListener("popstate", () => {
+  if(S && S.mode === "exam" && curRoute() !== "egzamin"){
+    history.pushState(null, "", "#/egzamin");
+    confirmBox("Czy na pewno chcesz zakończyć egzamin?", "Zakończ egzamin", examEnd);
+    return;
+  }
+  closeBox(); restoreRoute();
+});
+function examRestore(){
+  const st = SS.get("exam"); if(!st) return false;
+  const q = st.ids.map(byId);
+  if(q.some(x => !x) || st.left <= 0){ SS.del("exam"); return false; }
+  stop();
+  S = {mode:"exam", q, i:st.i, ans:st.ans, left:st.left};
+  examSetup();
+  return true;
+}
+function resultRestore(){
+  if(!lastExam){
+    const st = SS.get("wynik"); if(!st) return false;
+    const q = st.ids.map(byId); if(q.some(x => !x)) return false;
+    lastExam = {q, ans:st.ans, pts:st.pts, good:st.good, onlyBad:false};
+  }
+  showResult(); return true;
+}
+
 /* ===== Menu ===== */
 const ACCT_ICO = `<svg class="acc-ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ffb020"/><circle class="acc-h" cx="16" cy="12.5" r="5.5" fill="#1c1f23"/><path d="M6.5 26.5c2-5 5.5-7.5 9.5-7.5s7.5 2.5 9.5 7.5" fill="#1c1f23"/><circle cx="16" cy="16" r="15" fill="none" stroke="#ffb020" stroke-width="2" class="acc-r"/></svg>`;
 const SV = (x) => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${x}</svg></span>`;
@@ -452,7 +510,7 @@ const LOGO = `<div class="logo grow"><svg viewBox="0 0 96 60" aria-hidden="true"
   <circle cx="72" cy="48" r="8" fill="#2a2f35" stroke="#121417" stroke-width="2"/><circle cx="72" cy="48" r="3" fill="#a2abb5"/>
 </svg><span>Testy na <em>prawko</em></span></div>`;
 function home(){
-  stop(); S = null;
+  stop(); S = null; SS.del("exam"); setRoute("");
   top.innerHTML = `${LOGO}
     <div class="field lg"><small>Kategoria</small><b>${esc(cat)}</b></div>
     ${DEMO ? "" : `<button class="acct" id="acctBtn">${ACCT_ICO}<span>Konto</span></button>`}`;
@@ -544,16 +602,22 @@ function drawExam(){
 function examStart(){
   stop();
   S = {mode:"exam", q:drawExam(), i:0, ans:[], left:EXAM.total};
+  examSetup();
+}
+function examSave(){ if(S && S.mode === "exam") SS.set("exam", {ids:S.q.map(x => x.id), ans:S.ans, i:S.i, left:S.left}); }
+function examSetup(){
+  setRoute("egzamin");
   top.innerHTML = `
     <div class="field"><small>Wartość punktowa</small><b id="tPts">–</b></div>
     <div class="field"><small><span class="lg">Aktualna k</span><span class="sm">K</span>ategoria</small><b>${esc(cat)}</b></div>
-    <div class="field grow"><small>Czas do końca<span class="lg"> egzaminu</span></small><b id="tAll">${mmss(EXAM.total)}</b></div>
+    <div class="field grow"><small>Czas do końca<span class="lg"> egzaminu</span></small><b id="tAll">${mmss(S.left)}</b></div>
     <button class="endBtn" id="endBtn">Zakończ egzamin</button>`;
   $("#endBtn").onclick = () => confirmBox("Czy na pewno chcesz zakończyć egzamin?", "Zakończ egzamin", examEnd);
   tick = setInterval(examTick, 1000);
   examShow();
 }
 function examShow(){
+  examSave();
   const q = S.q[S.i], basic = q.s === "P", video = q.mt === "video" && MEDIA_BASE && basic;
   S.sel = null; S.onVideoEnd = null;
   S.phase = basic ? "read" : "answer";
@@ -603,7 +667,7 @@ function qTimer(){
   ts.textContent = S.qleft;
 }
 function examTick(){
-  S.left--;
+  S.left--; examSave();
   const t = $("#tAll"); if(t) t.textContent = mmss(Math.max(S.left,0));
   if(S.left <= 0){ examEnd(); return; }
   if(S.phase === "video") return;
@@ -628,10 +692,11 @@ function examEnd(){
   hist.push({cat, pts, d:new Date().toISOString().slice(0,10)}); hist = hist.slice(-50); store.set(user ? "hist_"+user.id : "hist", hist);
   saveExam(pts, good); saveNow();
   lastExam = {q:S.q, ans:S.ans, pts, good, onlyBad:false};
-  showResult();
+  SS.del("exam"); SS.set("wynik", {ids:S.q.map(x => x.id), ans:S.ans, pts, good});
+  S = null; showResult();
 }
 function showResult(){
-  stop();
+  stop(); setRoute("wynik");
   const R = lastExam, ok = R.pts >= EXAM.pass;
   const wrong = R.q.filter((q,k) => R.ans[k] !== q.ok);
   const lost = EXAM.max - R.pts, need = Math.max(0, EXAM.pass - R.pts);
@@ -659,17 +724,24 @@ function showResult(){
         || '<p class="muted">Brak błędnych odpowiedzi.</p>'}
     </div></div>`;
   $("#again").onclick = examStart; $("#menu").onclick = home;
-  $("#drill").onclick = () => learn(null, wrong);
+  $("#drill").onclick = () => learn("lista", wrong);
   $("#onlyBad").onchange = e => { R.onlyBad = e.target.checked; showResult(); };
   app.querySelectorAll(".revc").forEach(el => el.onclick = () => preview(R.q[+el.dataset.k], showResult, R.ans[+el.dataset.k]));
   window.scrollTo(0,0);
 }
 
 /* ===== Nauka (ten sam ekran, bez limitu czasu) ===== */
-function learn(mode, list){
+function learn(mode, list, restore){
   stop();
-  let q;
+  let q, st = restore ? SS.get("learn") : null;
+  mode = mode || "lista";
+  if(st && st.mode === mode && (q = st.ids.map(byId).filter(Boolean)).length){
+    if(!accessInfo().ok){ buy(); return; }
+    S = {mode:"learn", lmode:mode, q, i:Math.min(st.i, q.length - 1), good:st.good, done:st.done};
+    setRoute("nauka/" + mode); learnShow(); return;
+  }
   if(list) q = list;
+  else if(mode === "lista") q = [];
   else if(mode === "wrong") q = shuffle(wrongOnes());
   else if(mode === "new") q = shuffle(pool().filter(x => !mastered(x)));
   else if(mode === "P" || mode === "S") q = shuffle(pool().filter(x => x.s === mode));
@@ -677,11 +749,12 @@ function learn(mode, list){
   else q = pool().slice().sort((a,b) => (+a.id) - (+b.id));
   if(!q.length){ home(); return; }
   if(!accessInfo().ok){ buy(); return; }
-  S = {mode:"learn", q, i:0, good:0, done:0};
-  learnShow();
+  S = {mode:"learn", lmode:mode, q, i:0, good:0, done:0};
+  setRoute("nauka/" + mode); learnShow();
 }
 function learnShow(){
   const q = S.q[S.i]; S.answered = false;
+  SS.set("learn", {mode:S.lmode, ids:S.q.map(x => x.id), i:S.i, good:S.good, done:S.done});
   top.innerHTML = `
     <div class="field"><small>Wartość punktowa</small><b>${q.p}</b></div>
     <div class="field"><small>Kategoria</small><b>${esc(cat)}</b></div>
@@ -714,7 +787,7 @@ function learnAnswer(a){
 /* ===== Szukanie ===== */
 let lastFind = "";
 function find(){
-  stop();
+  stop(); setRoute("szukaj");
   top.innerHTML = `<div class="brand grow">Szukaj pytania</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
   app.innerHTML = `<div class="menu"><div class="card">
@@ -738,7 +811,7 @@ function find(){
   inp.value = lastFind; run(); inp.focus();
 }
 function preview(q, back, given){
-  stop();
+  stop(); setRoute("pytanie/" + q.id);
   top.innerHTML = `
     <div class="field"><small>Wartość punktowa</small><b>${q.p}</b></div>
     <div class="field grow"><small>Numer pytania</small><b>${esc(q.id)}</b></div>
@@ -770,7 +843,7 @@ function closeBox(){ $("#modal").innerHTML = ""; }
 /* ===== Znaki drogowe ===== */
 let ZN = null, znGroup = store.get("znGroup", "A"), znQuery = "";
 async function signsScreen(){
-  stop();
+  stop(); setRoute("znaki/" + znGroup);
   top.innerHTML = `<div class="brand grow">Znaki drogowe</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
   if(!ZN){
@@ -789,7 +862,7 @@ async function signsScreen(){
     <div id="znList"></div>
     <p class="muted znsrc">Nazwy i znaczenia: rozporządzenie w sprawie znaków i sygnałów drogowych (Dz.U. 2019 poz. 2310 z późn. zm.), stan na ${esc(ZN.pobrano || "")}.
       Rysunki znaków: <a href="https://commons.wikimedia.org/wiki/Category:Road_signs_of_Poland" target="_blank" rel="noopener">Wikimedia Commons</a>.</p></div>`;
-  $("#znG").onchange = e => { znGroup = e.target.value; store.set("znGroup", znGroup); drawSigns(); };
+  $("#znG").onchange = e => { znGroup = e.target.value; store.set("znGroup", znGroup); history.replaceState(null, "", "#/znaki/" + znGroup); drawSigns(); };
   $("#znQ").oninput = e => { znQuery = e.target.value; drawSigns(); };
   drawSigns(); window.scrollTo(0,0);
 }
@@ -939,7 +1012,7 @@ function bindExpl(q, rerender){
   };
 }
 function topicsScreen(){
-  stop();
+  stop(); setRoute("dzialy");
   top.innerHTML = `<div class="brand grow">Nauka według działów</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
   const P = pool();
@@ -980,7 +1053,7 @@ async function afterLogin(u){
     if(ex.data) hist = ex.data.reverse().map(e => ({cat:e.cat, pts:e.pts, d:e.created_at.slice(0,10)}));
     await loadExpl();
   }catch(e){}
-  home();
+  restoreRoute();
 }
 function scheduleSave(){
   if(DEMO || !user) return;
@@ -1088,7 +1161,7 @@ function newPassword(){
 
 /* ===== Konto ===== */
 function account(){
-  stop();
+  stop(); setRoute("konto");
   const A = accessInfo();
   top.innerHTML = `<div class="brand grow">Moje konto</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
@@ -1144,6 +1217,7 @@ function buy(){
 
 /* ===== Panel administratora: kody dla szkół ===== */
 async function admin(){
+  setRoute("admin");
   stop();
   top.innerHTML = `<div class="brand grow">Panel administratora</div><button class="endBtn" id="endBtn">Menu</button>`;
   $("#endBtn").onclick = home;
