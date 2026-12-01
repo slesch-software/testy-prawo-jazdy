@@ -210,8 +210,8 @@ label.f input,label.f select{width:100%}
 
 
 /* pojazd kategorii */
-.veh{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 120px}
-.veh svg{width:120px;height:72px;overflow:visible;animation:drive .7s cubic-bezier(.2,.8,.3,1) both}
+.veh{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 132px}
+.veh svg{width:132px;height:66px;overflow:visible;animation:drive .7s cubic-bezier(.2,.8,.3,1) both}
 .veh span{font-size:12px;color:var(--muted);text-align:center;line-height:1.2}
 .veh *{transform-box:fill-box}
 .veh-b{animation:vbob .5s ease-in-out infinite}
@@ -219,7 +219,7 @@ label.f input,label.f select{width:100%}
 @keyframes drive{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes vbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
 @keyframes roll{to{transform:rotate(360deg)}}
-@media (max-width:600px){.veh{flex:0 0 96px}.veh svg{width:96px;height:58px}.catsel{font-size:22px;min-width:80px;padding:6px 10px}}
+@media (max-width:600px){.veh{flex:0 0 110px}.veh svg{width:110px;height:55px}.catsel{font-size:22px;min-width:80px;padding:6px 10px}}
 
 /* ===== Objaśnienia i ściągi ===== */
 .expl{margin-top:12px;background:#2e2a20;border:1px solid #5a4a24;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px}
@@ -364,22 +364,42 @@ function srcInfo(){
   $("#src").innerHTML = `Pytania, odpowiedzi i punktacja pochodzą z oficjalnej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury
     i są automatycznie aktualizowane, gdy ministerstwo je zmieni.${kiedy ? ` Stan bazy: ${kiedy}.` : ""}`;
 }
-/* ===== Pojazd dla wybranej kategorii ===== */
-const WH = (x, y, r) => `<g class="vw"><circle cx="${x}" cy="${y}" r="${r}" fill="#2a2f35" stroke="#121417" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*.4}" fill="#a2abb5"/><path d="M${x-r*.7} ${y}h${r*1.4}" stroke="#a2abb5" stroke-width="1.5"/></g>`;
-const AMB = "#ffb020", GL = "#bfe6ff";
+/* ===== Pojazd dla wybranej kategorii (konturowe piktogramy kategorii prawa jazdy) ===== */
+const VC = "#ffb020", VB = "#2c3137";
+const L = d => `<path d="${d}" fill="none" stroke="${VC}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+// koło: okrąg z piastą (zasłania linię nadwozia pod spodem)
+const WH = (x, y, r) => `<g class="vw"><circle cx="${x}" cy="${y}" r="${r}" fill="${VB}" stroke="${VC}" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="${Math.max(1.6, r*.22)}" fill="${VC}"/><path d="M${x} ${y-r*.62}v${r*.24}" stroke="${VC}" stroke-width="1.8" stroke-linecap="round"/></g>`;
+const moto = (k, big) => `<g transform="translate(${58-58*k} ${54-54*k}) scale(${k})">
+  ${L("M28 44L48 38")}${L("M76 28L90 44")}${L("M72 22l4-8h6")}
+  ${L("M30 30h20l6-6h14l8 8-6 6H50l-6-4H32z")}${L("M52 38v6h12v-6")}
+  ${big ? L("M78 32l5-10 4 2-3 10") : ""}${WH(28,44,10)}${WH(90,44,10)}</g>`;
+const truck = (len, axles) => `${L(`M36 13h${len}v29H36z`)}${L(`M12 45V28l7-11h13v28`)}${L(`M12 45h${len+24}`)}${L("M16 29l4-7h8v7z")}
+  ${WH(24,47,6.5)}${axles.map(x => WH(x,47,6.5)).join("")}`;
+const bus = (len, n, axles) => { let w = ""; for(let i = 0; i < n; i++) w += L(`M${17+i*13} 20h9v8H${17+i*13}z`);
+  return `${L(`M12 45V19q0-6 6-6h${len-14}q6 0 8 6l3 9v17z`)}${w}${L(`M${17+n*13} 20h${len-n*13-8}q2 0 3 3l1.5 5H${17+n*13}z`)}${L(`M15 22v18`)}
+  ${WH(28,47,6.5)}${axles.map(x => WH(x,47,6.5)).join("")}`; };
 const VEH = {
-  car:   {n:"Samochód osobowy", v:`<path d="M8 40c0-6 3-9 9-10l10-9c3-2 6-3 10-3h20c5 0 8 2 11 5l8 7c8 1 12 4 12 10v6H8z" fill="${AMB}"/><path d="M31 22h12v10H23zM48 22h10c3 0 5 1 7 3l6 7H48z" fill="${GL}"/><circle cx="85" cy="38" r="2.5" fill="#fff6c2"/>${WH(25,46,8)}${WH(72,46,8)}`},
-  moto: {n:"Motocykl", v:`<path d="M34 38L24 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M68 24L78 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M64 16l4 8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h32l-6 9H38z" fill="${AMB}"/><path d="M48 27c4-5 14-5 18 0l-2 7H48z" fill="${AMB}"/><path d="M28 28h20l-2 6H31z" fill="#2a2f35"/><rect x="44" y="36" width="10" height="7" rx="2" fill="#6b737c"/>${WH(24,44,11)}${WH(78,44,11)}`},
-  small: {n:"Motocykl lekki", v:`<path d="M34 38L24 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M68 24L78 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M64 16l4 8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h32l-6 9H38z" fill="${AMB}"/><path d="M48 27c4-5 14-5 18 0l-2 7H48z" fill="${AMB}"/><path d="M28 28h20l-2 6H31z" fill="#2a2f35"/><rect x="44" y="36" width="10" height="7" rx="2" fill="#6b737c"/>${WH(24,44,9)}${WH(78,44,9)}`},
-  am:    {n:"Motorower", v:`<path d="M28 38h30l6-14h6l-4 16H30z" fill="${AMB}"/><path d="M30 34c2-6 6-8 14-8h8v8z" fill="${AMB}"/><path d="M34 26h16" stroke="#2a2f35" stroke-width="4" stroke-linecap="round"/><path d="M66 24l4-8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round"/>${WH(28,46,8)}${WH(74,46,8)}`},
-  quad:  {n:"Czterokołowiec (quad)", v:`<path d="M18 34h18l8-8h18l8 8h14v8H18z" fill="${AMB}"/><path d="M46 24h14l2 4H44z" fill="#2a2f35"/><path d="M62 24l6-8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round"/>${WH(26,46,10)}${WH(78,46,10)}`},
-  truck: {n:"Samochód ciężarowy", v:`<rect x="4" y="12" width="62" height="30" rx="2" fill="#d7dde3"/><path d="M68 18h16l10 12v12H68z" fill="${AMB}"/><path d="M72 22h11l7 8H72z" fill="${GL}"/>${WH(20,46,8)}${WH(38,46,8)}${WH(82,46,8)}`},
-  bus:   {n:"Autobus", v:`<rect x="4" y="12" width="90" height="32" rx="6" fill="${AMB}"/><path d="M10 18h12v10H10zM26 18h12v10H26zM42 18h12v10H42zM58 18h12v10H58z" fill="${GL}"/><path d="M76 18h14v24H76z" fill="${GL}"/><circle cx="92" cy="38" r="2" fill="#fff6c2"/>${WH(22,46,7)}${WH(74,46,7)}`},
-  trac:  {n:"Ciągnik rolniczy", v:`<path d="M22 22h22v18H22z" fill="${AMB}"/><path d="M24 24h18v10H24z" fill="${GL}"/><path d="M44 28h34l6 12H44z" fill="${AMB}"/><path d="M70 28v-12" stroke="#454c55" stroke-width="3"/>${WH(30,42,14)}${WH(80,48,7)}`},
-  tram:  {n:"Tramwaj", v:`<path d="M54 6l8 6M54 12l8-6" stroke="#a2abb5" stroke-width="2"/><rect x="4" y="12" width="92" height="32" rx="8" fill="${AMB}"/><path d="M12 18h12v12H12zM30 18h12v12H30zM48 18h12v12H48zM66 18h12v12H66zM82 18h10v12H82z" fill="${GL}"/><path d="M2 52h96" stroke="#6b737c" stroke-width="2"/>${WH(20,47,5)}${WH(32,47,5)}${WH(68,47,5)}${WH(80,47,5)}`}
+  car:   {n:"Samochód osobowy", v:`${L("M14 45v-10q0-5 5-6l8-2 10-11q2-2 5-2h30q4 0 6 3l9 12h5q6 0 6 6v10z")}${L("M43 27l7-8h11v8z")}${L("M66 19h9l6 8H66z")}
+    ${WH(34,46,8.5)}${WH(88,46,8.5)}`},
+  moto:  {n:"Motocykl", v:moto(1, true)},
+  a2:    {n:"Motocykl", v:moto(.92, false)},
+  small: {n:"Motocykl lekki", v:moto(.82, false)},
+  am:    {n:"Motorower", v:`${L("M30 46L46 30h22l16 16")}${L("M42 26h12")}${L("M70 32l6-16h6")}${L("M46 30l6 12")}
+    <circle cx="54" cy="42" r="4" fill="none" stroke="${VC}" stroke-width="2.2"/>${WH(30,46,9)}${WH(86,46,9)}`},
+  quad:  {n:"Czterokołowiec", v:`${L("M16 45V24q0-5 5-5h56q4 0 6 3l8 11h7q5 0 5 5v7z")}${L("M26 24h20v9H26z")}${L("M52 24h22l6 9H52z")}
+    ${WH(32,46,8)}${WH(90,46,8)}`},
+  c1:    {n:"Samochód ciężarowy", v:truck(60,[84])},
+  c:     {n:"Samochód ciężarowy", v:truck(76,[88,102])},
+  d1:    {n:"Autobus", v:bus(76,3,[74])},
+  d:     {n:"Autobus", v:bus(98,5,[86,100])},
+  trac:  {n:"Ciągnik rolniczy", v:`${L("M24 36V12h28l4 16h30q6 0 6 6v8")}${L("M30 16h17l3 12H30z")}${L("M80 28V15")}${L("M56 42h26")}
+    ${WH(40,40,15)}${WH(92,47,8)}`},
+  tram:  {n:"Tramwaj", v:`${L("M4 4h112")}${L("M60 6l-8 5 8 5 8-5z")}${L("M10 45V22q0-5 5-5h90q5 0 5 5v23z")}
+    ${[16,29,53,66,90].map(x => L(`M${x} 22h9v9H${x}z`)).join("")}${L("M40 22h7v20h-7z")}${L("M78 22h7v20h-7z")}${L("M10 45h100")}
+    ${WH(22,50,4.5)}${WH(32,50,4.5)}${WH(88,50,4.5)}${WH(98,50,4.5)}`}
 };
-const CAT_VEH = {B:"car", A:"moto", A2:"moto", A1:"small", AM:"am", B1:"quad", C:"truck", C1:"truck", D:"bus", D1:"bus", T:"trac", PT:"tram"};
-const vehHtml = c => { const V = VEH[CAT_VEH[c]] || VEH.car; return `<div class="veh" title="${esc(V.n)}" role="img" aria-label="${esc(V.n)}"><svg viewBox="0 0 100 60" aria-hidden="true"><ellipse cx="50" cy="56" rx="44" ry="3" fill="#000" opacity=".3"/><g class="veh-b">${V.v}</g></svg></div>`; };
+const CAT_VEH = {B:"car", A:"moto", A2:"a2", A1:"small", AM:"am", B1:"quad", C:"c", C1:"c1", D:"d", D1:"d1", T:"trac", PT:"tram"};
+const vehHtml = c => { const V = VEH[CAT_VEH[c]] || VEH.car; return `<div class="veh" title="${esc(V.n)}" role="img" aria-label="${esc(V.n)}"><svg viewBox="0 0 120 60" aria-hidden="true"><g class="veh-b">${V.v}</g></svg></div>`; };
 /* ===== Menu ===== */
 const ACCT_ICO = `<svg class="acc-ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ffb020"/><circle class="acc-h" cx="16" cy="12.5" r="5.5" fill="#1c1f23"/><path d="M6.5 26.5c2-5 5.5-7.5 9.5-7.5s7.5 2.5 9.5 7.5" fill="#1c1f23"/><circle cx="16" cy="16" r="15" fill="none" stroke="#ffb020" stroke-width="2" class="acc-r"/></svg>`;
 const SV = (x) => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${x}</svg></span>`;
