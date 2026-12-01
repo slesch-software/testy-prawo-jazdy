@@ -144,6 +144,50 @@ label.f input,label.f select{width:100%}
 .tbl td.c{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
 .acct{background:var(--bar2);color:#fff;border:0;border-radius:6px;padding:0 14px;min-height:48px;font-weight:700}
 
+
+/* ===== Animowane ikonki menu ===== */
+.mbtn.ico{position:relative;padding-left:78px}
+.ic{position:absolute;left:14px;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:12px;background:#1c1f23;display:flex;align-items:center;justify-content:center;color:var(--yellow)}
+.mbtn.main .ic{background:rgba(0,0,0,.14);color:var(--onAccent)}
+.ic svg{width:32px;height:32px;overflow:visible}
+.ic *{transform-box:fill-box}
+.mbtn{transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.mbtn:not(:disabled):hover{transform:translateY(-2px);border-color:var(--yellow);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.mbtn:not(:disabled):active{transform:translateY(0) scale(.99)}
+.mbtn:disabled .ic *{animation:none!important}
+.a-hand{transform-origin:50% 100%;animation:hand 4s steps(8) infinite}
+@keyframes hand{to{transform:rotate(360deg)}}
+.a-page{transform-origin:0 50%;animation:page 3s ease-in-out infinite}
+@keyframes page{0%,40%{transform:scaleX(1)}60%,100%{transform:scaleX(-1)}}
+.a-star{transform-origin:50% 50%;animation:star 2.4s ease-in-out infinite}
+@keyframes star{0%,100%{transform:scale(.8) rotate(0)}50%{transform:scale(1.1) rotate(72deg)}}
+.a-check{stroke-dasharray:30;animation:check 2.6s ease-in-out infinite}
+@keyframes check{0%{stroke-dashoffset:30}40%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-30}}
+.a-b1,.a-b2,.a-b3{animation:hop 2.4s ease-in-out infinite}
+.a-b2{animation-delay:.2s}.a-b3{animation-delay:.4s}
+@keyframes hop{0%,30%,100%{transform:translateY(0)}15%{transform:translateY(-5px)}}
+.a-spin{transform-origin:50% 50%;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.a-l1,.a-l2,.a-l3{transform-origin:0 50%;animation:line 2.4s ease-in-out infinite}
+.a-l2{animation-delay:.25s}.a-l3{animation-delay:.5s}
+@keyframes line{0%,60%,100%{transform:scaleX(1)}30%{transform:scaleX(.55)}}
+.a-lens{animation:lens 3s ease-in-out infinite}
+@keyframes lens{0%,100%{transform:translate(0,0)}25%{transform:translate(4px,-2px)}50%{transform:translate(2px,3px)}75%{transform:translate(-3px,1px)}}
+.a-key{transform-origin:20% 50%;animation:key 2.8s ease-in-out infinite}
+@keyframes key{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-14deg)}85%{transform:rotate(10deg)}}
+/* wejście ekranu */
+.menu>*,.auth>*{animation:rise .35s ease backwards}
+.menu>*:nth-child(2){animation-delay:.03s}.menu>*:nth-child(3){animation-delay:.06s}.menu>*:nth-child(4){animation-delay:.09s}
+.menu>*:nth-child(5){animation-delay:.12s}.menu>*:nth-child(6){animation-delay:.15s}.menu>*:nth-child(7){animation-delay:.18s}
+.menu>*:nth-child(8){animation-delay:.21s}.menu>*:nth-child(n+9){animation-delay:.24s}
+.wrap{animation:fade .25s ease backwards}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+/* autko w logo podskakuje */
+.logo svg{animation:bump 2.2s ease-in-out infinite}
+@keyframes bump{0%,45%,65%,100%{transform:translateY(0)}55%{transform:translateY(-2px) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 /* ===== Objaśnienia i ściągi ===== */
 .expl{margin-top:12px;background:#2e2a20;border:1px solid #5a4a24;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px}
 .expl p{margin:4px 0 0}
@@ -279,6 +323,18 @@ function loadScript(src){
 }
 
 /* ===== Menu ===== */
+const SV = (x) => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${x}</svg></span>`;
+const ICO = {
+  exam: SV(`<circle cx="16" cy="18" r="11"/><path d="M13 3h6M16 3v4M25 8l2-2"/><path class="a-hand" d="M16 18V11"/>`),
+  topics: SV(`<path d="M16 7c-3-2-7-2-11-1v19c4-1 8-1 11 1 3-2 7-2 11-1V6c-4-1-8-1-11 1z"/><path d="M16 7v19"/><path class="a-page" d="M16 8c2-1.5 5-2 8-1.5V23c-3-.5-6 0-8 1.5" fill="currentColor" fill-opacity=".25"/>`),
+  new: SV(`<path class="a-star" d="M16 4l3.5 7.5L27 13l-5.5 5.2L23 26l-7-3.8L9 26l1.5-7.8L5 13l7.5-1.5z"/>`),
+  P: SV(`<rect x="4" y="4" width="24" height="24" rx="6"/><path class="a-check" d="M10 16.5l4.5 4.5L23 11"/>`),
+  S: `<span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor" font-family="Arial" font-weight="700" font-size="14"><text class="a-b1" x="-1" y="22">A</text><text class="a-b2" x="10.5" y="22">B</text><text class="a-b3" x="22" y="22">C</text></svg></span>`,
+  wrong: SV(`<g class="a-spin"><path d="M26 12a10 10 0 0 0-18-3M6 20a10 10 0 0 0 18 3"/><path d="M8 4v5h5M24 28v-5h-5"/></g>`),
+  all: SV(`<path class="a-l1" d="M11 9h16"/><path class="a-l2" d="M11 16h16"/><path class="a-l3" d="M11 23h16"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="5" cy="16" r="1.3" fill="currentColor"/><circle cx="5" cy="23" r="1.3" fill="currentColor"/>`),
+  find: SV(`<g class="a-lens"><circle cx="13" cy="13" r="8"/><path d="M19 19l8 8"/></g>`),
+  admin: SV(`<g class="a-key"><circle cx="9" cy="16" r="5"/><path d="M14 16h14M23 16v5M27 16v4"/></g>`)
+};
 const LOGO = `<div class="logo grow"><svg viewBox="0 0 96 60" aria-hidden="true">
   <rect x="38" y="1" width="20" height="17" rx="3" fill="#1e5bd8" stroke="#fff" stroke-width="2"/><path d="M45 5v9h7" fill="none" stroke="#fff" stroke-width="3"/>
   <rect x="46" y="17" width="4" height="5" fill="#9aa3ad"/>
@@ -314,15 +370,15 @@ function home(){
     <div class="pbar"><i style="width:${pct}%"></i></div>
     <div class="muted" style="margin-top:6px">Opanowano ${pct}% bazy${last.length ? ` · ostatnie egzaminy: zdane ${passed} z ${last.length}` : ""}</div>
   </div>
-  <button class="mbtn main" data-go="exam">Egzamin próbny<small>Ekran jak w WORD: 32 pytania, 25 minut, próg 68 z 74 pkt</small></button>
-  <button class="mbtn" data-go="topics">Nauka według działów<small>Pierwszeństwo, piesi, prędkość, parkowanie… — z ściągą z przepisów</small></button>
-  <button class="mbtn" data-go="new">Nauka — pytania nieopanowane<small>Losowo, po każdej odpowiedzi widać poprawną</small></button>
-  <button class="mbtn" data-go="P">Nauka — część podstawowa<small>Pytania TAK / NIE</small></button>
-  <button class="mbtn" data-go="S">Nauka — część specjalistyczna<small>Pytania A / B / C</small></button>
-  <button class="mbtn" data-go="wrong" ${w?"":"disabled"}>Powtórka błędów<small>${w ? w+" pytań z ostatnią błędną odpowiedzią" : "Na razie brak błędów"}</small></button>
-  <button class="mbtn" data-go="all">Cała baza po kolei<small>Według numeru pytania</small></button>
-  <button class="mbtn" data-go="find">Szukaj pytania<small>Po numerze z bazy ministerstwa lub po słowie</small></button>
-  ${profile && profile.role === "admin" ? `<button class="mbtn" data-go="admin">Panel administratora<small>Kody dostępu dla szkół</small></button>` : ""}
+  <button class="mbtn ico main" data-go="exam">${ICO.exam}Egzamin próbny<small>Ekran jak w WORD: 32 pytania, 25 minut, próg 68 z 74 pkt</small></button>
+  <button class="mbtn ico" data-go="topics">${ICO.topics}Nauka według działów<small>Pierwszeństwo, piesi, prędkość, parkowanie… — z ściągą z przepisów</small></button>
+  <button class="mbtn ico" data-go="new">${ICO.new}Nauka — pytania nieopanowane<small>Losowo, po każdej odpowiedzi widać poprawną</small></button>
+  <button class="mbtn ico" data-go="P">${ICO.P}Nauka — część podstawowa<small>Pytania TAK / NIE</small></button>
+  <button class="mbtn ico" data-go="S">${ICO.S}Nauka — część specjalistyczna<small>Pytania A / B / C</small></button>
+  <button class="mbtn ico" data-go="wrong" ${w?"":"disabled"}>${ICO.wrong}Powtórka błędów<small>${w ? w+" pytań z ostatnią błędną odpowiedzią" : "Na razie brak błędów"}</small></button>
+  <button class="mbtn ico" data-go="all">${ICO.all}Cała baza po kolei<small>Według numeru pytania</small></button>
+  <button class="mbtn ico" data-go="find">${ICO.find}Szukaj pytania<small>Po numerze z bazy ministerstwa lub po słowie</small></button>
+  ${profile && profile.role === "admin" ? `<button class="mbtn ico" data-go="admin">${ICO.admin}Panel administratora<small>Kody dostępu dla szkół</small></button>` : ""}
   <p class="muted">Oficjalna baza pytań Ministerstwa Infrastruktury${META.plik ? ": "+esc(META.plik) : ""}${META.pobrano ? ", pobrana "+esc(META.pobrano) : ""}.
   ${META.nowe && META.nowe.length ? `<br>Ostatnia aktualizacja: ${META.nowe.length} nowych, ${META.usuniete.length} usuniętych pytań.` : ""}</p></div>`;
   $("#catSel").onchange = e => { cat = e.target.value; store.set("cat", cat); scheduleSave(); home(); };
