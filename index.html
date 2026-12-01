@@ -40,7 +40,9 @@ button:focus-visible{outline:3px solid var(--blueOn);outline-offset:2px}
 .logo em{font-style:normal;color:var(--yellow)}
 @media (max-width:600px){.logo{font-size:20px}.logo svg{width:62px;height:39px;flex-basis:62px}}
 .foot{max-width:1200px;margin:0 auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
-.foot b{color:var(--ink)}
+.foot b,.foot .firm{color:var(--ink);font-weight:700}
+.foot .firm{text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:3px}
+.foot .firm:hover{color:var(--yellow)}
 @media (max-width:900px){.foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 .endBtn{background:var(--orange);color:var(--onAccent);border:0;border-radius:6px;padding:0 16px;font-weight:700;min-height:48px}
 
@@ -258,7 +260,7 @@ label.f input,label.f select{width:100%}
 <div class="top" id="top"></div>
 <div id="app"><div class="menu"><div class="card">Ładowanie bazy pytań…</div></div></div>
 <div id="modal"></div>
-<footer class="foot">Program by <b>Slesch</b> · Dla szkół nauki jazdy: <a href="https://grafikosk.pl" target="_blank" rel="noopener">grafikosk.pl</a> — grafik jazd i rejestr kursantów</footer>
+<footer class="foot">Program by <a class="firm" href="https://share.google/rjcUnZAb16DBECdcL" target="_blank" rel="noopener" title="Slesch — profil firmy w Google">Slesch</a> · Dla szkół nauki jazdy: <a href="https://grafikosk.pl" target="_blank" rel="noopener">grafikosk.pl</a> — grafik jazd i rejestr kursantów</footer>
 
 <script>
 {
