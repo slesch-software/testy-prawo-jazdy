@@ -203,23 +203,23 @@ label.f input,label.f select{width:100%}
 .catrow{display:flex;align-items:center;gap:8px}
 .cattxt{flex:1}
 .cattxt .muted{display:block;margin-top:2px}
-.guy{width:110px;height:96px;flex:0 0 110px;overflow:visible}
-.guy *{transform-box:fill-box}
 .catsel{font-size:26px;font-weight:800;padding:8px 14px;min-width:96px;border:2px solid var(--yellow);background:#1c1f23;color:var(--yellow);border-radius:10px;cursor:pointer;animation:glow 2.4s ease-in-out infinite}
 .catsel:focus-visible{outline:3px solid var(--blueOn);outline-offset:2px}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,176,32,0)}50%{box-shadow:0 0 0 6px rgba(255,176,32,.18)}}
-.guy-b{animation:gbob 2.4s ease-in-out infinite,ghop .6s ease-out 1}
-.guy-a1{transform-origin:0 50%;animation:gpoint 1.2s ease-in-out infinite}
-.guy-a2{transform-origin:0 0;animation:gpoint2 1.2s ease-in-out infinite .15s}
-.guy-e{transform-origin:50% 50%;animation:blink 4s infinite}
-.guy-arr{animation:garr 1.2s ease-in-out infinite}
-@keyframes gbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
-@keyframes ghop{0%{transform:translateY(0)}40%{transform:translateY(-10px)}100%{transform:translateY(0)}}
-@keyframes gpoint{0%,100%{transform:rotate(0) translateX(0)}50%{transform:rotate(-6deg) translateX(3px)}}
-@keyframes gpoint2{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-@keyframes garr{0%,100%{transform:translateX(0);opacity:.6}50%{transform:translateX(5px);opacity:1}}
-@media (max-width:600px){.catrow{flex-wrap:wrap}.cattxt{flex:1 1 100%}.guy{width:92px;height:80px;flex-basis:92px;margin-left:auto}.catsel{margin-right:auto}}
+@media (max-width:600px){.catrow{flex-wrap:wrap}.cattxt{flex:1 1 100%}.catsel{margin-left:auto}.veh{margin-right:auto}}
+
+
+/* pojazd kategorii */
+.veh{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 120px}
+.veh svg{width:120px;height:72px;overflow:visible;animation:drive .7s cubic-bezier(.2,.8,.3,1) both}
+.veh span{font-size:12px;color:var(--muted);text-align:center;line-height:1.2}
+.veh *{transform-box:fill-box}
+.veh-b{animation:vbob .5s ease-in-out infinite}
+.vw{transform-origin:50% 50%;animation:roll .8s linear infinite}
+@keyframes drive{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes vbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+@keyframes roll{to{transform:rotate(360deg)}}
+@media (max-width:600px){.veh{flex:0 0 96px}.veh svg{width:96px;height:58px}.catsel{font-size:22px;min-width:80px;padding:6px 10px}}
 
 /* ===== Objaśnienia i ściągi ===== */
 .expl{margin-top:12px;background:#2e2a20;border:1px solid #5a4a24;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px}
@@ -364,24 +364,24 @@ function srcInfo(){
   $("#src").innerHTML = `Pytania, odpowiedzi i punktacja pochodzą z oficjalnej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury
     i są automatycznie aktualizowane, gdy ministerstwo je zmieni.${kiedy ? ` Stan bazy: ${kiedy}.` : ""}`;
 }
+/* ===== Pojazd dla wybranej kategorii ===== */
+const WH = (x, y, r) => `<g class="vw"><circle cx="${x}" cy="${y}" r="${r}" fill="#2a2f35" stroke="#121417" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*.4}" fill="#a2abb5"/><path d="M${x-r*.7} ${y}h${r*1.4}" stroke="#a2abb5" stroke-width="1.5"/></g>`;
+const AMB = "#ffb020", GL = "#bfe6ff";
+const VEH = {
+  car:   {n:"Samochód osobowy", v:`<path d="M8 40c0-6 3-9 9-10l10-9c3-2 6-3 10-3h20c5 0 8 2 11 5l8 7c8 1 12 4 12 10v6H8z" fill="${AMB}"/><path d="M31 22h12v10H23zM48 22h10c3 0 5 1 7 3l6 7H48z" fill="${GL}"/><circle cx="85" cy="38" r="2.5" fill="#fff6c2"/>${WH(25,46,8)}${WH(72,46,8)}`},
+  moto: {n:"Motocykl", v:`<path d="M34 38L24 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M68 24L78 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M64 16l4 8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h32l-6 9H38z" fill="${AMB}"/><path d="M48 27c4-5 14-5 18 0l-2 7H48z" fill="${AMB}"/><path d="M28 28h20l-2 6H31z" fill="#2a2f35"/><rect x="44" y="36" width="10" height="7" rx="2" fill="#6b737c"/>${WH(24,44,11)}${WH(78,44,11)}`},
+  small: {n:"Motocykl lekki", v:`<path d="M34 38L24 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M68 24L78 44" stroke="#454c55" stroke-width="4" stroke-linecap="round"/><path d="M64 16l4 8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h32l-6 9H38z" fill="${AMB}"/><path d="M48 27c4-5 14-5 18 0l-2 7H48z" fill="${AMB}"/><path d="M28 28h20l-2 6H31z" fill="#2a2f35"/><rect x="44" y="36" width="10" height="7" rx="2" fill="#6b737c"/>${WH(24,44,9)}${WH(78,44,9)}`},
+  am:    {n:"Motorower", v:`<path d="M28 38h30l6-14h6l-4 16H30z" fill="${AMB}"/><path d="M30 34c2-6 6-8 14-8h8v8z" fill="${AMB}"/><path d="M34 26h16" stroke="#2a2f35" stroke-width="4" stroke-linecap="round"/><path d="M66 24l4-8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round"/>${WH(28,46,8)}${WH(74,46,8)}`},
+  quad:  {n:"Czterokołowiec (quad)", v:`<path d="M18 34h18l8-8h18l8 8h14v8H18z" fill="${AMB}"/><path d="M46 24h14l2 4H44z" fill="#2a2f35"/><path d="M62 24l6-8h6" fill="none" stroke="#454c55" stroke-width="3" stroke-linecap="round"/>${WH(26,46,10)}${WH(78,46,10)}`},
+  truck: {n:"Samochód ciężarowy", v:`<rect x="4" y="12" width="62" height="30" rx="2" fill="#d7dde3"/><path d="M68 18h16l10 12v12H68z" fill="${AMB}"/><path d="M72 22h11l7 8H72z" fill="${GL}"/>${WH(20,46,8)}${WH(38,46,8)}${WH(82,46,8)}`},
+  bus:   {n:"Autobus", v:`<rect x="4" y="12" width="90" height="32" rx="6" fill="${AMB}"/><path d="M10 18h12v10H10zM26 18h12v10H26zM42 18h12v10H42zM58 18h12v10H58z" fill="${GL}"/><path d="M76 18h14v24H76z" fill="${GL}"/><circle cx="92" cy="38" r="2" fill="#fff6c2"/>${WH(22,46,7)}${WH(74,46,7)}`},
+  trac:  {n:"Ciągnik rolniczy", v:`<path d="M22 22h22v18H22z" fill="${AMB}"/><path d="M24 24h18v10H24z" fill="${GL}"/><path d="M44 28h34l6 12H44z" fill="${AMB}"/><path d="M70 28v-12" stroke="#454c55" stroke-width="3"/>${WH(30,42,14)}${WH(80,48,7)}`},
+  tram:  {n:"Tramwaj", v:`<path d="M54 6l8 6M54 12l8-6" stroke="#a2abb5" stroke-width="2"/><rect x="4" y="12" width="92" height="32" rx="8" fill="${AMB}"/><path d="M12 18h12v12H12zM30 18h12v12H30zM48 18h12v12H48zM66 18h12v12H66zM82 18h10v12H82z" fill="${GL}"/><path d="M2 52h96" stroke="#6b737c" stroke-width="2"/>${WH(20,47,5)}${WH(32,47,5)}${WH(68,47,5)}${WH(80,47,5)}`}
+};
+const CAT_VEH = {B:"car", A:"moto", A2:"moto", A1:"small", AM:"am", B1:"quad", C:"truck", C1:"truck", D:"bus", D1:"bus", T:"trac", PT:"tram"};
+const vehHtml = c => { const V = VEH[CAT_VEH[c]] || VEH.car; return `<div class="veh" title="${esc(V.n)}" role="img" aria-label="${esc(V.n)}"><svg viewBox="0 0 100 60" aria-hidden="true"><ellipse cx="50" cy="56" rx="44" ry="3" fill="#000" opacity=".3"/><g class="veh-b">${V.v}</g></svg></div>`; };
 /* ===== Menu ===== */
 const ACCT_ICO = `<svg class="acc-ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ffb020"/><circle class="acc-h" cx="16" cy="12.5" r="5.5" fill="#1c1f23"/><path d="M6.5 26.5c2-5 5.5-7.5 9.5-7.5s7.5 2.5 9.5 7.5" fill="#1c1f23"/><circle cx="16" cy="16" r="15" fill="none" stroke="#ffb020" stroke-width="2" class="acc-r"/></svg>`;
-const GUY = `<svg class="guy" viewBox="0 0 110 96" aria-hidden="true">
-  <ellipse cx="42" cy="92" rx="20" ry="3" fill="#000" opacity=".3"/>
-  <g class="guy-b">
-    <path d="M35 66l-3 22M49 66l3 22" stroke="#1e2733" stroke-width="7" stroke-linecap="round"/>
-    <path d="M27 88h9M48 88h9" stroke="#121417" stroke-width="5" stroke-linecap="round"/>
-    <rect x="28" y="40" width="28" height="30" rx="10" fill="#ffb020"/>
-    <circle cx="42" cy="26" r="13" fill="#ffd7b0"/>
-    <path d="M29 23a13 13 0 0 1 26 0z" fill="#1e5bd8"/><rect x="47" y="20" width="14" height="4" rx="2" fill="#1e5bd8"/>
-    <path d="M39 13.5v6h4.5" fill="none" stroke="#fff" stroke-width="2"/>
-    <ellipse class="guy-e" cx="45" cy="28" rx="1.8" ry="2.2" fill="#121417"/><ellipse class="guy-e" cx="51" cy="28" rx="1.8" ry="2.2" fill="#121417"/>
-    <path d="M45 33q3 3 7 0" fill="none" stroke="#7a4a00" stroke-width="1.8" stroke-linecap="round"/>
-    <g class="guy-a1"><path d="M52 46l20-4" stroke="#ffb020" stroke-width="7" stroke-linecap="round"/><circle cx="74" cy="41.5" r="4" fill="#ffd7b0"/><path d="M76 40.5l7-1.5" stroke="#ffd7b0" stroke-width="3" stroke-linecap="round"/></g>
-    <g class="guy-a2"><path d="M33 47l18 10 18-2" fill="none" stroke="#e89a10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="71" cy="55" r="4" fill="#ffd7b0"/><path d="M73 54l7-1" stroke="#ffd7b0" stroke-width="3" stroke-linecap="round"/></g>
-  </g>
-  <g class="guy-arr" fill="#ffb020"><path d="M92 40l8 6-8 6z"/><path d="M100 40l8 6-8 6z" opacity=".5"/></g>
-</svg>`;
 const SV = (x) => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${x}</svg></span>`;
 const ICO = {
   exam: SV(`<circle cx="16" cy="18" r="11"/><path d="M13 3h6M16 3v4M25 8l2-2"/><path class="a-hand" d="M16 18V11"/>`),
@@ -420,8 +420,7 @@ function home(){
     <button class="pbtn ${A.ok ? "" : "y"}" style="width:auto;margin:0;padding:0 18px" id="buyBtn">${A.ok ? "Przedłuż dostęp" : "Kup dostęp"}</button></div>`}
   <div class="card">
     <div class="catrow"><div class="cattxt"><h2 style="margin:0">Kategoria prawa jazdy</h2><span class="muted">Wybierz, na jaką kategorię się uczysz</span></div>
-      ${GUY}
-      <select id="catSel" class="catsel" aria-label="Kategoria">${CATS.map(c => `<option ${c===cat?"selected":""}>${c}</option>`).join("")}</select></div>
+      <select id="catSel" class="catsel" aria-label="Kategoria">${CATS.map(c => `<option ${c===cat?"selected":""}>${c}</option>`).join("")}</select>${vehHtml(cat)}</div>
     <div class="stats">
       <div class="stat"><b>${P.length}</b><span>pytań</span></div>
       <div class="stat"><b>${m}</b><span>opanowane</span></div>
