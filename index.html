@@ -221,6 +221,31 @@ label.f input,label.f select{width:100%}
 @keyframes roll{to{transform:rotate(360deg)}}
 @media (max-width:600px){.veh{flex:0 0 110px}.veh svg{width:110px;height:55px}.catsel{font-size:22px;min-width:80px;padding:6px 10px}}
 
+
+/* ===== Znaki drogowe ===== */
+.zn{max-width:1200px}
+.znbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:76px;z-index:5;background:var(--bg);padding:6px 0}
+.znbar select{flex:1 1 320px;font-weight:700}
+.znbar input{flex:1 1 240px}
+.zngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.zncard{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s ease,border-color .15s ease}
+.zncard:hover{transform:translateY(-2px);border-color:var(--yellow)}
+.znimg{height:96px;width:100%;display:flex;align-items:center;justify-content:center;background:#e9ecef;border-radius:8px;padding:6px}
+.znimg img{max-width:100%;max-height:100%;object-fit:contain}
+.znimg b{color:#333}
+.znk{color:var(--yellow);font-weight:800}
+.znn{font-size:13px;line-height:1.3}
+.znsrc{margin-top:14px;font-size:12px}
+.znbox{max-width:520px!important;text-align:left!important;position:relative}
+.znbox h2{margin:12px 0 6px}
+.znbox p{margin:0 0 10px;line-height:1.5}
+.znbig{background:#e9ecef;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:14px;min-height:160px}
+.znbig img{max-width:100%;max-height:240px;object-fit:contain}
+.znx{position:absolute;top:8px;right:8px;width:40px;height:40px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:24px;line-height:1}
+.a-sign{transform-origin:50% 90%;animation:sign 3s ease-in-out infinite}
+@keyframes sign{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-8deg)}88%{transform:rotate(6deg)}}
+@media (max-width:600px){.zngrid{grid-template-columns:repeat(2,minmax(0,1fr))}.znbar{top:0;position:static}}
+
 /* ===== Objaśnienia i ściągi ===== */
 .expl{margin-top:12px;background:#2e2a20;border:1px solid #5a4a24;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px}
 .expl p{margin:4px 0 0}
@@ -412,6 +437,7 @@ const ICO = {
   wrong: SV(`<g class="a-spin"><path d="M26 12a10 10 0 0 0-18-3M6 20a10 10 0 0 0 18 3"/><path d="M8 4v5h5M24 28v-5h-5"/></g>`),
   all: SV(`<path class="a-l1" d="M11 9h16"/><path class="a-l2" d="M11 16h16"/><path class="a-l3" d="M11 23h16"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="5" cy="16" r="1.3" fill="currentColor"/><circle cx="5" cy="23" r="1.3" fill="currentColor"/>`),
   find: SV(`<g class="a-lens"><circle cx="13" cy="13" r="8"/><path d="M19 19l8 8"/></g>`),
+  signs: SV(`<g class="a-sign"><path d="M16 4L29 26H3z"/><path d="M16 12v7"/><circle cx="16" cy="22.5" r="1.2" fill="currentColor"/></g>`),
   admin: SV(`<g class="a-key"><circle cx="9" cy="16" r="5"/><path d="M14 16h14M23 16v5M27 16v4"/></g>`)
 };
 const LOGO = `<div class="logo grow"><svg viewBox="0 0 96 60" aria-hidden="true">
@@ -457,6 +483,7 @@ function home(){
   <button class="mbtn ico" data-go="wrong" ${w?"":"disabled"}>${ICO.wrong}Powtórka błędów<small>${w ? w+" pytań z ostatnią błędną odpowiedzią" : "Na razie brak błędów"}</small></button>
   <button class="mbtn ico" data-go="all">${ICO.all}Cała baza po kolei<small>Według numeru pytania</small></button>
   <button class="mbtn ico" data-go="find">${ICO.find}Szukaj pytania<small>Po numerze z bazy ministerstwa lub po słowie</small></button>
+  <button class="mbtn ico" data-go="signs">${ICO.signs}Znaki drogowe<small>Wszystkie znaki z nazwą i znaczeniem — według grup</small></button>
   ${profile && profile.role === "admin" ? `<button class="mbtn ico" data-go="admin">${ICO.admin}Panel administratora<small>Kody dostępu dla szkół</small></button>` : ""}
 </div>`;
   $("#catSel").onchange = e => { cat = e.target.value; store.set("cat", cat); scheduleSave(); home(); };
@@ -465,7 +492,7 @@ function home(){
     const g = b.dataset.go;
     if(g === "admin") return admin();
     if(!accessInfo().ok) return buy();
-    if(g === "exam") examStart(); else if(g === "find") find(); else if(g === "topics") topicsScreen(); else learn(g);
+    if(g === "exam") examStart(); else if(g === "find") find(); else if(g === "topics") topicsScreen(); else if(g === "signs") signsScreen(); else learn(g);
   });
   window.scrollTo(0,0);
 }
@@ -739,6 +766,57 @@ function confirmBox(msg, yes, fn, no = "Wróć do egzaminu"){
   $("#mNo").onclick = closeBox; $("#mYes").onclick = fn;
 }
 function closeBox(){ $("#modal").innerHTML = ""; }
+
+/* ===== Znaki drogowe ===== */
+let ZN = null, znGroup = store.get("znGroup", "A"), znQuery = "";
+async function signsScreen(){
+  stop();
+  top.innerHTML = `<div class="brand grow">Znaki drogowe</div><button class="endBtn" id="endBtn">Menu</button>`;
+  $("#endBtn").onclick = home;
+  if(!ZN){
+    app.innerHTML = `<div class="menu"><div class="card">Wczytuję znaki…</div></div>`;
+    try{ ZN = await (await fetch("data/znaki.json", {cache:"no-cache"})).json(); }
+    catch(e){ app.innerHTML = `<div class="menu"><div class="card">Katalog znaków nie jest jeszcze gotowy. Spróbuj ponownie za jakiś czas.</div></div>`; return; }
+  }
+  const G = ZN.grupy;
+  if(znGroup !== "*" && !G.some(g => g.g === znGroup)) znGroup = G[0].g;
+  app.innerHTML = `<div class="wrap zn">
+    <div class="znbar">
+      <select id="znG" aria-label="Grupa znaków">${G.map(g => `<option value="${esc(g.g)}" ${g.g === znGroup ? "selected" : ""}>${esc(g.n)}</option>`).join("")}
+        <option value="*" ${znGroup === "*" ? "selected" : ""}>Wszystkie znaki</option></select>
+      <input id="znQ" type="search" placeholder="Szukaj: np. B-20 albo „stop”" value="${esc(znQuery)}" aria-label="Szukaj znaku">
+    </div>
+    <div id="znList"></div>
+    <p class="muted znsrc">Nazwy i znaczenia: rozporządzenie w sprawie znaków i sygnałów drogowych (Dz.U. 2019 poz. 2310 z późn. zm.), stan na ${esc(ZN.pobrano || "")}.
+      Rysunki znaków: <a href="https://commons.wikimedia.org/wiki/Category:Road_signs_of_Poland" target="_blank" rel="noopener">Wikimedia Commons</a>.</p></div>`;
+  $("#znG").onchange = e => { znGroup = e.target.value; store.set("znGroup", znGroup); drawSigns(); };
+  $("#znQ").oninput = e => { znQuery = e.target.value; drawSigns(); };
+  drawSigns(); window.scrollTo(0,0);
+}
+const znNorm = t => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+function drawSigns(){
+  const q = znNorm(znQuery.trim());
+  let L = ZN.znaki.filter(z => (znGroup === "*" || q || z.g === znGroup));
+  if(q) L = L.filter(z => znNorm(z.k).replace(/[\s\-–]/g, "") === q.replace(/[\s\-–]/g, "") || znNorm(z.k + " " + z.n).includes(q));
+  const box = $("#znList");
+  if(!L.length){ box.innerHTML = `<div class="card muted">Nie znaleziono znaku.</div>`; return; }
+  box.innerHTML = `<div class="zngrid">${L.map((z, i) => `<button class="zncard" data-i="${ZN.znaki.indexOf(z)}">
+    <span class="znimg">${z.img ? `<img src="${esc(z.img)}" alt="" loading="lazy">` : `<b>${esc(z.k)}</b>`}</span>
+    <b class="znk">${esc(z.k)}</b><span class="znn">${esc(z.n)}</span></button>`).join("")}</div>`;
+  box.querySelectorAll(".zncard").forEach(b => b.onclick = () => signBox(ZN.znaki[+b.dataset.i]));
+}
+function signBox(z){
+  const src = z.plik ? `<a href="https://commons.wikimedia.org/wiki/${encodeURIComponent(z.plik.replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikimedia Commons</a>${z.lic ? " · " + esc(z.lic) : ""}${z.autor && !/public domain|domena/i.test(z.lic || "") ? " · " + esc(z.autor) : ""}` : "";
+  $("#modal").innerHTML = `<div class="modal" id="znM"><div class="card znbox" role="dialog" aria-modal="true" aria-label="${esc(z.k)}">
+    <button class="znx" id="znX" aria-label="Zamknij">×</button>
+    <div class="znbig">${z.img ? `<img src="${esc(z.img)}" alt="Znak ${esc(z.k)}">` : ""}</div>
+    <h2><span class="znk">${esc(z.k)}</span> ${esc(z.n)}</h2>
+    <p>${esc(z.z || "")}</p>
+    ${src ? `<p class="muted" style="font-size:12px">Rysunek: ${src}</p>` : ""}</div></div>`;
+  $("#znX").onclick = closeBox;
+  $("#znM").onclick = e => { if(e.target.id === "znM") closeBox(); };
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#znM")) closeBox(); });
 
 /* ===== Działy i ściągi z przepisów (ustawa Prawo o ruchu drogowym, dalej: p.r.d.) ===== */
 // Skrót najważniejszych zasad — nie zastępuje ustawy. Stan prawny: listopad 2026.
