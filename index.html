@@ -141,6 +141,14 @@ label.f input,label.f select{width:100%}
 .pk b{display:block;font-size:20px}
 .codes{width:100%;min-height:140px;background:var(--panel);color:var(--ink);font:15px/1.5 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px}
 .scroll{overflow-x:auto}
+.ustat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:4px 0 8px}
+.ustat div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.ustat b{display:block;font-size:26px;color:var(--yellow)}
+.ustat span{font-size:13px;color:var(--muted)}
+.utbl td.nw{white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;background:var(--bar2);color:var(--muted);vertical-align:middle}
+.tag.warn{background:#3a2226;color:#ffb4b4}
+.pbar.mini{display:block;height:5px;margin-top:4px;max-width:120px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th,.tbl td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
 .tbl th{font-size:12px;color:var(--muted);border-top:0}
@@ -1226,6 +1234,9 @@ async function admin(){
     <div class="card access ${PAID ? "" : ""}"><div><span class="muted">Płatny dostęp</span><br>
       <b>${PAID ? "Włączony — działa dzień próbny, pakiety i kody" : "Wyłączony — program jest bezpłatny dla wszystkich"}</b></div>
       <button class="pbtn ${PAID ? "" : "y"}" style="width:auto;margin:0;padding:0 18px" id="paidBtn">${PAID ? "Wyłącz" : "Włącz"}</button></div>
+    <div class="card"><h2>Kursanci</h2><div id="ustat" class="ustat"></div>
+      <input id="uq" type="search" placeholder="Szukaj po e-mailu" aria-label="Szukaj kursanta" style="width:100%;margin:6px 0 10px">
+      <div id="ulist" class="muted">Wczytywanie…</div></div>
     <div class="card"><h2>Nowe kody dostępu</h2><form id="gf">
       <label class="f">Dla kogo (np. nazwa szkoły)<input id="sch" maxlength="80"></label>
       <div class="row" style="align-items:flex-end">
@@ -1246,6 +1257,7 @@ async function admin(){
       const r = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle(); if(r.data) profile = r.data;
       admin();
     }, "Anuluj");
+  loadUsers();
   $("#gf").onsubmit = async e => {
     e.preventDefault();
     const school = $("#sch").value.trim(), days = +$("#days").value, n = +$("#cnt").value;
@@ -1266,6 +1278,52 @@ async function admin(){
   };
   loadCodes();
 }
+/* ===== Panel administratora: lista kursantów ===== */
+let USERS = [];
+const dPL = t => t ? new Date(t).toLocaleDateString("pl-PL", {day:"2-digit", month:"2-digit", year:"numeric"}) : "—";
+const agoPL = t => {
+  if(!t) return "nigdy";
+  const m = Math.floor((Date.now() - new Date(t)) / 60000);
+  if(m < 2) return "przed chwilą"; if(m < 60) return m + " min temu";
+  const h = Math.floor(m / 60); if(h < 24) return h + " godz. temu";
+  const d = Math.floor(h / 24); return d === 1 ? "wczoraj" : d < 30 ? d + " dni temu" : dPL(t);
+};
+const catSize = {};
+const sizeOf = c => catSize[c] ?? (catSize[c] = ALL.filter(q => q.cat.includes(c)).length);
+async function loadUsers(){
+  const { data, error } = await sb.rpc("admin_users");
+  if(error){ $("#ulist").innerHTML = /admin_users|function|schema cache/i.test(error.message || "")
+    ? "Lista kursantów nie jest jeszcze włączona — uruchom w Supabase plik krok4_lista_kursantow.sql."
+    : esc(plErr(error)); return; }
+  USERS = data || [];
+  const now = Date.now(), day = 864e5;
+  const n = USERS.length,
+        week = USERS.filter(u => now - new Date(u.created_at) < 7 * day).length,
+        month = USERS.filter(u => now - new Date(u.created_at) < 30 * day).length,
+        act = USERS.filter(u => u.active_at && now - new Date(u.active_at) < 7 * day).length,
+        pass = USERS.filter(u => u.passed > 0).length;
+  $("#ustat").innerHTML = [["Wszystkich kont", n], ["Nowe w 7 dni", week], ["Nowe w 30 dni", month], ["Uczyło się w 7 dni", act], ["Zdało egzamin próbny", pass]]
+    .map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  $("#uq").oninput = drawUsers;
+  drawUsers();
+}
+function drawUsers(){
+  const q = ($("#uq").value || "").trim().toLowerCase();
+  const L = USERS.filter(u => !q || (u.email || "").toLowerCase().includes(q));
+  if(!L.length){ $("#ulist").innerHTML = q ? "Nie znaleziono." : "Nikt jeszcze nie założył konta."; return; }
+  $("#ulist").innerHTML = `<div class="scroll"><table class="tbl utbl"><thead><tr>
+      <th>E-mail</th><th>Konto od</th><th>Ostatnio</th><th>Kat.</th><th>Opanowane</th><th>Egzaminy próbne</th></tr></thead><tbody>
+    ${L.map(u => { const size = u.cat ? sizeOf(u.cat) : 0, pct = size ? Math.round(u.mastered / size * 100) : 0;
+      return `<tr>
+        <td>${esc(u.email || "—")}${u.role === "admin" ? ` <span class="tag">admin</span>` : ""}${u.confirmed ? "" : ` <span class="tag warn">niepotwierdzony</span>`}</td>
+        <td class="nw">${dPL(u.created_at)}</td>
+        <td class="nw">${agoPL(u.active_at || u.last_sign_in)}</td>
+        <td>${esc(u.cat || "—")}</td>
+        <td class="nw">${u.answered ? `${u.mastered} z ${size} <span class="muted">(${pct}%)</span><span class="pbar mini"><i style="width:${pct}%"></i></span>` : `<span class="muted">nie zaczął</span>`}</td>
+        <td class="nw">${u.exams ? `${u.exams} · zdane ${u.passed}<br><span class="muted">ostatni: ${u.last_pts} pkt, ${agoPL(u.last_exam)}</span>` : `<span class="muted">brak</span>`}</td></tr>`; }).join("")}
+    </tbody></table></div><p class="muted" style="font-size:13px">„Ostatnio” — ostatnia nauka albo logowanie. Egzamin próbny zdany: min. 68 z 74 pkt.</p>`;
+}
+
 async function loadCodes(){
   const { data, error } = await sb.rpc("admin_codes");
   const el = $("#list"); if(!el) return;
